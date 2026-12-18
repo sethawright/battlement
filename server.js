@@ -1,0 +1,178 @@
+import {defaultGunHP,gunOptions} from './rules.js'
+import {start,tick,action} from './match.js'
+import {playBot} from './bots.js'
+import {createServer} from 'node:http'
+import {readFileSync} from 'node:fs'
+import {randomInt, randomUUID} from 'node:crypto'
+import {networkInterfaces} from 'node:os'
+import {WebSocketServer} from 'ws'
+import QRCode from 'qrcode'
+
+const rooms = new Map()
+const files = new Map(['index.html','panorama.js','audio.js','game.js','style.css','view.js','rules.js'].map(f =>
+  ['/'+f, [readFileSync(f), f.endsWith('js')?'application/javascript':f.endsWith('css')?'text/css':'text/html']]))
+files.set('/jersey.woff2',[readFileSync('node_modules/@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2'),'font/woff2'])
+files.set('/phaser.js',[readFileSync('node_modules/phaser/dist/phaser.min.js'),'application/javascript'])
+const ip = Object.values(networkInterfaces()).flat().find(i=>!i.internal && i.family==='IPv4' && i.address.startsWith('192.168.'))?.address
+const http = createServer(async (req,res)=>{
+  const path = req.url.split('?')[0]
+  const file = files.get(path==='/'?'/index.html':path)
+  if(file){
+    res.writeHead(200,{'Content-Type':file[1]+'; charset=utf-8'})
+    return res.end(file[0])
+  }
+  if(path==='/qr'){
+    const link = new URL(req.url,'http://localhost').searchParams.get('link')
+    if(link && link.length<200){
+      res.setHeader('Content-Type','image/svg+xml')
+      return res.end(await QRCode.toString(link,{type:'svg',margin:2}))
+    }
+  }
+  res.writeHead(404).end()
+})
+const wss = new WebSocketServer({server:http,maxPayload:1024})
+function create(){
+  const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ'
+  let code
+  do {code=Array.from({length:4},()=>alphabet[randomInt(alphabet.length)]).join('')} while(rooms.has(code))
+  const room={code,players:[],clients:new Set(),game:null,gunHP:defaultGunHP,rounds:7,delta:true}
+  rooms.set(code,room)
+  return room
+}
+function send(ws,data){
+  if(ws.readyState===1 && ws.bufferedAmount<64000) ws.send(JSON.stringify(data))
+}
+const online=p=>!!(p.bot||p.socket)
+const leader=r=>r.players.find(p=>p.socket)
+const active=r=>r.game&&r.game.phase!=='results'
+function broadcast(r){
+  const players=r.players.map(({id,name,ready,bot,socket})=>({id,name,ready,bot,online:bot||!!socket}))
+  const {bag,...game}=r.game||{}
+  const data={code:r.code,players,leader:leader(r)?.id,gunHP:r.gunHP,rounds:r.rounds,delta:r.delta,
+    game:r.game?game:null,now:Date.now()}
+  for(const ws of r.clients)send(ws,{...data,me:ws.player?.id??null})
+}
+function seat(r,name,bot=false){
+  const id=[0,1,2].find(n=>!r.players.some(p=>p.id===n))
+  const p={id,name,bot,ready:bot,token:randomUUID()}
+  r.players.push(p)
+  return p
+}
+function input(r,p,m,now){
+  if(active(r)){
+    tick(r.game,now)
+    if(!active(r))return broadcast(r)
+    action(r.game,r.game.boards.find(b=>b.id===p.id),m,now)
+    return
+  }
+  if(m.type==='ready')p.ready=!p.ready
+  if(p===leader(r)){
+    if(m.type==='settings'&&!r.game){
+      r.rounds=m.rounds===3?3:7
+      r.delta=!!m.delta
+      if(gunOptions.includes(m.gunHP))r.gunHP=m.gunHP
+    }
+    if(m.type==='bot'&&!r.game&&r.players.length<3){
+      const name=['Scout','Rook','Finch','Piper'].find(n=>!r.players.some(q=>q.name.toLowerCase()===n.toLowerCase()))
+      seat(r,name,true)
+    }
+    if(m.type==='remove'&&!r.game)r.players=r.players.filter(q=>!q.bot||q.id!==m.id)
+    if(m.type==='lobby'&&r.game){
+      r.game=null
+      r.players=r.players.filter(online)
+      r.players.forEach(q=>q.ready=q.bot)
+    }
+    if(m.type==='start'&&r.players.length>=2&&r.players.every(q=>online(q)&&q.ready)){
+      if(r.game)r.players.push(r.players.shift())
+      r.game=start(r.players,r.rounds,r.delta,now,r.game?.winners??[],r.gunHP)
+      r.players.forEach(q=>q.ready=q.bot)
+    }
+  }
+  broadcast(r)
+}
+function leave(ws){
+  const r=ws.room
+  if(!r)return
+  r.clients.delete(ws)
+  if(ws.player?.socket===ws){
+    ws.player.socket=null
+    ws.player.away=Date.now()
+  }
+  if(!r.clients.size)r.empty=Date.now()
+  ws.room=ws.player=null
+  broadcast(r)
+}
+wss.on('connection',(ws,req)=>{
+  if(req.headers.origin && ![`http://${req.headers.host}`,`https://${req.headers.host}`].includes(req.headers.origin))return ws.close()
+  ws.alive=true
+  ws.on('pong',()=>ws.alive=true)
+  ws.on('close',()=>leave(ws))
+  ws.on('error',()=>ws.terminate())
+  ws.on('message',raw=>{
+    let m
+    try {m=JSON.parse(raw)} catch{return}
+    if(!m || typeof m!=='object')return
+    const error=message=>send(ws,{error:message})
+    const now=Date.now()
+    if(!ws.room){
+      if(!['create','join'].includes(m.type))return
+      const r=m.type==='create'?create():rooms.get(m.code)
+      if(!r)return error('Room not found. Check the four letters.')
+      if(m.type==='join' && m.play){
+        let p=r.players.find(p=>p.token===m.token)
+        if(!p){
+          if(r.game)return error('Game in progress. Watch now or join in the lobby.')
+          if(r.players.length>=3)return error('All three spots are taken. You can still watch.')
+          const taken=name=>r.players.some(p=>p.name.toLowerCase()===name.toLowerCase())
+          const name=String(m.name||'').trim().slice(0,14)||
+            ['Player 1','Player 2','Player 3'].find(n=>!taken(n))
+          if(taken(name))return error('That name is taken.')
+          p=seat(r,name)
+        }
+        if(p.socket){
+          const previous=p.socket
+          leave(previous)
+          send(previous,{error:'Controller opened in another tab.'})
+        }
+        ws.player=p
+        p.socket=ws
+        send(ws,{token:p.token})
+      }
+      r.clients.add(ws)
+      ws.room=r
+      send(ws,{ip})
+      return broadcast(r)
+    }
+    const r=ws.room,p=ws.player
+    if(!p)return
+    if(m.type==='leave'){
+      if(!r.game)r.players=r.players.filter(q=>q!==p)
+      return leave(ws)
+    }
+    input(r,p,m,now)
+  })
+})
+setInterval(()=>{
+  const now=Date.now()
+  for(const r of rooms.values()){
+    if(!r.clients.size&&now-r.empty>300000){rooms.delete(r.code);continue}
+    const count=r.players.length
+    if(!r.game)r.players=r.players.filter(p=>online(p)||now-p.away<20000)
+    if(active(r)){
+      tick(r.game,now)
+      if(now>=(r.botTime||0)){
+        for(const p of r.players)if(p.bot)playBot(r.game,r.game.boards.find(b=>b.id===p.id),now)
+        r.botTime=now+1050
+      }
+      broadcast(r)
+    }else if(r.players.length!==count)broadcast(r)
+  }
+},50).unref()
+setInterval(()=>{
+  for(const ws of wss.clients){
+    if(!ws.alive)ws.terminate()
+    else {ws.alive=false;ws.ping()}
+  }
+},15000).unref()
+export {http,wss}
+if(import.meta.main)http.listen(Number(process.env.PORT||3210),'0.0.0.0',()=>console.log('BATTLEMENT  http://'+ip+':'+http.address().port))

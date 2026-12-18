@@ -1,0 +1,16 @@
+{
+  "name": "battlement",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@fontsource/jersey-10": "^5.3.1",
+    "phaser": "^3.90.0",
+    "qrcode": "^1.5.4",
+    "ws": "^8.19.0"
+  },
+  "license": "MIT"
+}
