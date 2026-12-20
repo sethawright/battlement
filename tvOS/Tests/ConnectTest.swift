@@ -41,5 +41,13 @@ import Foundation
         try await waitFor { client.snapshot?.code == code && client.image != nil }
         precondition(client.snapshot?.players.count == 2)
         print("Left, handled missing room, created another room and returned to the original match.")
+        try await pad.send(.string(#"{"type":"confirm","phase":"choose","round":1}"#))
+        try await waitFor { client.snapshot?.game?.phase == "arm" }
+        for tile in [196,197,198,199,200,201] {
+            let start = Date()
+            try await pad.send(.string(#"{"type":"aim","phase":"arm","round":1,"at":\#(tile)}"#))
+            try await waitFor { client.snapshot?.game?.boards.first?.at == tile }
+            print("Movement reached display", tile, Int(-start.timeIntervalSinceNow * 1000), "ms")
+        }
     }
 }

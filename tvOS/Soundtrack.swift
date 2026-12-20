@@ -150,3 +150,51 @@ final class Soundtrack {
         busyUntil = players.map { _ in 0 }
     }
 }
+
+// A slow audio session, mixer startup or sample cache miss must never delay
+// the next socket read or frame. Discard stale cues if playback falls behind.
+final class GameAudio {
+    private struct Frame: Sendable {
+        let message: String?
+        let music, effects: Bool
+    }
+    private let input: AsyncStream<Frame>.Continuation
+    private let worker: Task<Void, Never>
+
+    init(resources: URL) {
+        let (frames, continuation) = AsyncStream<Frame>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        input = continuation
+        worker = Task.detached(priority: .utility) {
+            var track: Soundtrack?
+            defer { track?.stop() }
+            do {
+                for await frame in frames {
+                    if Task.isCancelled { break }
+                    guard let message = frame.message, frame.music || frame.effects else {
+                        track?.stop()
+                        track = nil
+                        continue
+                    }
+                    if track == nil { track = try Soundtrack(resources: resources) }
+                    try track?.update(message, music: frame.music, effects: frame.effects)
+                    #if os(macOS)
+                    _ = try track?.testPeak()
+                    #endif
+                }
+            } catch {
+                NSLog("Game audio unavailable: %@", error.localizedDescription)
+            }
+        }
+    }
+
+    func submit(_ message: String?, music: Bool, effects: Bool) {
+        input.yield(Frame(message: message, music: music, effects: effects))
+    }
+
+    func stop() {
+        input.finish()
+        worker.cancel()
+    }
+
+    deinit { stop() }
+}

@@ -13,6 +13,7 @@ struct Snapshot: Decodable {
     struct Game: Decodable {
         struct Board: Decodable, Identifiable {
             let id, score, hits: Int
+            let at: Int?
             let name: String
             let out: Bool
             let locked, offer: Bool?
@@ -67,7 +68,7 @@ struct Snapshot: Decodable {
     var music = true
     var effects = true
     private var code: String?
-    private var renderer: Renderer?
+    private var audio: GameAudio?
 
     static func roomCode(_ input: String) -> String? {
         let value = input.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
@@ -104,8 +105,8 @@ struct Snapshot: Decodable {
 
     func stop() {
         loop?.cancel()
-        if let renderer { Task { await renderer.silence() } }
-        renderer = nil
+        audio?.stop()
+        audio = nil
         connection?.cancel(with: .goingAway, reason: nil)
         connection = nil
     }
@@ -128,7 +129,8 @@ struct Snapshot: Decodable {
             do {
                 while !Task.isCancelled {
                     let renderer = try Renderer(resources: resources)
-                    self.renderer = renderer
+                    let playback = GameAudio(resources: resources)
+                    audio = playback
                     let socket = URLSession.shared.webSocketTask(with: url)
                     socket.maximumMessageSize = 512 * 1024
                     connection = socket
@@ -139,7 +141,7 @@ struct Snapshot: Decodable {
                         guard !Task.isCancelled else { return }
                         status = "Waiting for \(host) · Retrying…"
                     }
-                    await renderer.silence()
+                    playback.stop()
                     socket.cancel(with: .goingAway, reason: nil)
                     if paused { return }
                     try await Task.sleep(for: .seconds(2))
@@ -173,8 +175,7 @@ struct Snapshot: Decodable {
             let frame = try JSONDecoder().decode(Snapshot.self, from: data)
             let next = frame.game == nil ? nil : try await renderer.image(text)
             try Task.checkCancellation()
-            await renderer.audio(frame.game == nil ? nil : text, music: music, effects: effects)
-            try Task.checkCancellation()
+            audio?.submit(frame.game == nil ? nil : text, music: music, effects: effects)
             lastRoom = frame.code
             code = frame.code
             image = next
