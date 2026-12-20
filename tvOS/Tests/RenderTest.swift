@@ -4,8 +4,26 @@ import ImageIO
 @main struct RenderTest {
     static func main() async throws {
         let renderer = try Renderer(resources: URL(fileURLWithPath: CommandLine.arguments[1]))
+        let audio = try Soundtrack(resources: URL(fileURLWithPath: CommandLine.arguments[1]))
+        var tested = Set<String>()
         var count = 0
         while let line = readLine() {
+            if count == 0 {
+                for (music,effects) in [(true,false),(false,true),(true,true),(false,false)] {
+                    let mix = try Soundtrack(resources: URL(fileURLWithPath: CommandLine.arguments[1]))
+                    try mix.update(line, music: music, effects: effects)
+                    let peak = try mix.testPeak()
+                    print("Music", music, "effects", effects, "peak", peak)
+                    precondition(music || effects ? peak > 0.001 && peak < 1 : peak == 0)
+                    mix.stop()
+                }
+            }
+            let voices = try audio.voices(line, at: Double(count))
+            for voice in voices where tested.insert(voice.key).inserted {
+                let buffer = voice.samples()
+                let data = UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength))
+                precondition(data.allSatisfy { $0.isFinite } && data.contains { abs($0) > 0.01 })
+            }
             let start = Date()
             let image = try await renderer.image(line)
             precondition(image.width == 1296 && image.height == 720)
@@ -18,6 +36,7 @@ import ImageIO
             print(count, Int(-start.timeIntervalSinceNow * 1000), "ms")
             count += 1
         }
-        precondition(count > 30)
+        print("Verified",tested.count,"distinct non-silent sounds")
+        precondition(tested.count > 10 && count > 30)
     }
 }

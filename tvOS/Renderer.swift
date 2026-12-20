@@ -116,8 +116,33 @@ actor Renderer {
     private let js: JSContext
     private let surface = Surface(1296,720)
     private let draw: JSValue
+    private let resources: URL
+    private var soundtrack: Soundtrack?
+    private var audioFailed = false
+
+    func silence() {
+        soundtrack?.stop()
+        soundtrack = nil
+        audioFailed = false
+    }
+
+    func audio(_ frame: String?, music: Bool, effects: Bool) {
+        #if os(tvOS)
+        guard let frame, music || effects else { silence(); return }
+        guard !audioFailed, !Task.isCancelled else { return }
+        do {
+            if soundtrack == nil { soundtrack = try Soundtrack(resources: resources) }
+            try soundtrack?.update(frame, music: music, effects: effects)
+        } catch {
+            silence()
+            audioFailed = true
+            NSLog("Game audio unavailable: %@", error.localizedDescription)
+        }
+        #endif
+    }
 
     init(resources: URL) throws {
+        self.resources = resources
         func source(_ name: String) throws -> String {
             try String(contentsOf: resources.appendingPathComponent(name), encoding: .utf8)
         }

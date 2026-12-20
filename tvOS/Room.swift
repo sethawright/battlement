@@ -62,7 +62,28 @@ struct Snapshot: Decodable {
     @Published private(set) var image: CGImage?
     @Published private(set) var status = "Connecting…"
     @Published private(set) var address = ""
+    @Published private(set) var lastRoom: String?
+    @Published private(set) var paused = false
+    var music = true
+    var effects = true
     private var code: String?
+    private var renderer: Renderer?
+
+    static func roomCode(_ input: String) -> String? {
+        let value = input.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard value.count == 4, value.allSatisfy({ "ABCDEFGHJKLMNPQRSTUVWXYZ".contains($0) }) else { return nil }
+        return value
+    }
+
+    func leave() {
+        stop()
+        paused = true
+        snapshot = nil
+        image = nil
+        code = nil
+        status = "Choose a room"
+    }
+
     private var connection: URLSessionWebSocketTask?
     private var loop: Task<Void,Never>?
     private let resources: URL
@@ -83,13 +104,18 @@ struct Snapshot: Decodable {
 
     func stop() {
         loop?.cancel()
+        if let renderer { Task { await renderer.silence() } }
+        renderer = nil
         connection?.cancel(with: .goingAway, reason: nil)
         connection = nil
     }
 
-    func connect(to host: String, fresh: Bool = false) {
+    func connect(to host: String, fresh: Bool = false, joining: String? = nil) {
         stop()
+        paused = false
+        if address != host { lastRoom = nil }
         if fresh || address != host { code = nil }
+        if let joining { code = joining }
         address = host
         status = "Connecting…"
         snapshot = nil
@@ -100,8 +126,9 @@ struct Snapshot: Decodable {
         }
         loop = Task {
             do {
-                let renderer = try Renderer(resources: resources)
                 while !Task.isCancelled {
+                    let renderer = try Renderer(resources: resources)
+                    self.renderer = renderer
                     let socket = URLSession.shared.webSocketTask(with: url)
                     socket.maximumMessageSize = 512 * 1024
                     connection = socket
@@ -112,7 +139,9 @@ struct Snapshot: Decodable {
                         guard !Task.isCancelled else { return }
                         status = "Waiting for \(host) · Retrying…"
                     }
+                    await renderer.silence()
                     socket.cancel(with: .goingAway, reason: nil)
+                    if paused { return }
                     try await Task.sleep(for: .seconds(2))
                 }
             } catch {
@@ -132,6 +161,9 @@ struct Snapshot: Decodable {
             let data = Data(text.utf8)
             if let notice = try? JSONDecoder().decode([String:String].self, from: data) {
                 if let error = notice["error"] {
+                    paused = true
+                    snapshot = nil
+                    image = nil
                     code = nil
                     status = error
                     return
@@ -141,6 +173,9 @@ struct Snapshot: Decodable {
             let frame = try JSONDecoder().decode(Snapshot.self, from: data)
             let next = frame.game == nil ? nil : try await renderer.image(text)
             try Task.checkCancellation()
+            await renderer.audio(frame.game == nil ? nil : text, music: music, effects: effects)
+            try Task.checkCancellation()
+            lastRoom = frame.code
             code = frame.code
             image = next
             snapshot = frame

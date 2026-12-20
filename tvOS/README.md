@@ -12,14 +12,21 @@ The Mac runs the existing game server and must stay awake during play.
 3. Open `Battlement.xcodeproj` in Xcode. Select the Battlement target, choose
    your team under Signing & Capabilities and select the paired TV as the
    destination. Run the app on tvOS 17 or later and allow local network access.
-4. The display connects to `SethMini.local:3211`. Press Play/Pause to change
-   the address. If phones cannot resolve the hostname, use the Mac's LAN
+4. The display connects to `SethMini.local:3211`. Press Play/Pause and select
+   Server settings to change the address. If phones cannot resolve the hostname, use the Mac's LAN
    address and port. The QR code uses the same address.
 5. Scan the QR code on each phone. The first captain can add bots. Once all
    players are ready, the captain starts the match.
 
 The display uses the bundled rules and board painter from the repository.
-Rebuild it when those scripts change. The TV client has no audio.
+Rebuild it when those scripts change. The lobby is quiet. Music and effects start
+with a match and can be toggled independently.
+
+Press Play/Pause in a match or select **Rooms & sound** in the lobby to open
+the menu. The match continues while the menu is open. Leave and rejoin the
+last room, create a new room, or enter a four-letter code to watch another.
+Switching the TV does not move the players. Phones must scan the new QR code
+to join a new room. Empty rooms expire after five minutes.
 
 ## Check on macOS
 

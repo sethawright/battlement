@@ -1,0 +1,152 @@
+import AVFoundation
+import JavaScriptCore
+
+// Convert the shared score to short mono samples. Reuse waveforms when only
+// the accent or beat changes, especially during fast snare rolls.
+struct Voice: Decodable {
+    let kind: String
+    let hz, end, delay, length, attack, hold, ratio, volume: Double
+    let music: Bool
+    static let rate = 48000.0
+
+    var key: String {
+        "\(kind)-\(hz)-\(end)-\(Int((length*Self.rate).rounded()))-\(Int((hold*Self.rate).rounded()))"
+    }
+
+    func samples() -> AVAudioPCMBuffer {
+        let format = AVAudioFormat(standardFormatWithSampleRate: Self.rate, channels: 1)!
+        let count = AVAudioFrameCount((length*Self.rate).rounded())
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: count)!
+        buffer.frameLength = count
+        let out = buffer.floatChannelData![0]
+        let harmonics = [1.0,0.56,0.46,0.24,0.16,0.09,0.05]
+        let omega = 2 * Double.pi * hz / Self.rate
+        let alpha = sin(omega) / 1.5
+        var phase = 0.0, x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0
+        for i in 0..<Int(count) {
+            let t = Double(i) / Self.rate
+            let sample: Double
+            switch kind {
+            case "lowpass", "bandpass":
+                let x = Double.random(in: -1...1)
+                let input = kind == "lowpass" ? (1-cos(omega))*(x+2*x1+x2)/2 : alpha*(x-x2)
+                sample = (input + 2*cos(omega)*y1 - (1-alpha)*y2)/(1+alpha)
+                x2=x1; x1=x; y2=y1; y1=sample
+            case "triangle": sample = asin(sin(phase))*2 / .pi
+            case "brass":
+                var sum = 0.0
+                for (j,weight) in harmonics.enumerated() { sum += weight*sin(phase*Double(j+1)) }
+                sample = sum/1.9
+            default: sample = sin(phase)
+            }
+            phase += omega * pow(end/hz, min(1,t/(length*0.6)))
+            let gain: Double
+            if t < attack { gain = t/attack }
+            else if t < hold { gain = 1+(ratio-1)*(t-attack)/(hold-attack) }
+            else { gain = ratio*pow(0.0005,(t-hold)/(length-hold)) }
+            out[i] = Float(sample*gain)
+        }
+        return buffer
+    }
+}
+
+final class Soundtrack {
+    private let score: JSValue
+    private let engine = AVAudioEngine()
+    private var players: [AVAudioPlayerNode] = []
+    private var busyUntil: [Double] = []
+    private var cache: [String:AVAudioPCMBuffer] = [:]
+
+    init(resources: URL) throws {
+        let js = JSContext()!
+        let scripts = try ["rules.js","Score.js","audio.js"].map { file in
+            try String(contentsOf: resources.appendingPathComponent(file), encoding: .utf8)
+                .components(separatedBy: "\n").filter { !$0.hasPrefix("import ") }
+                .joined(separator: "\n").replacingOccurrences(of: "export ", with: "")
+        }
+        let program = scripts[0] + "\n;(()=>{\n" + scripts[1] + "\n" + scripts[2] + "\nreturn score})()"
+        guard let fn = js.evaluateScript(program), js.exception == nil else {
+            throw DisplayError.message(js.exception?.toString() ?? "Score unavailable")
+        }
+        score = fn
+    }
+
+    func voices(_ message: String, at time: Double) throws -> [Voice] {
+        let result = score.call(withArguments: [message,time])
+        guard let notes = result?.toArray() else { throw DisplayError.message("Invalid score") }
+        if notes.isEmpty { return [] }
+        return try JSONDecoder().decode([Voice].self, from: JSONSerialization.data(withJSONObject: notes))
+    }
+
+    private func start() throws {
+        #if os(tvOS)
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(.playback)
+        try session.setActive(true)
+        #endif
+        if players.isEmpty {
+            let format = AVAudioFormat(standardFormatWithSampleRate: Voice.rate, channels: 1)!
+            for _ in 0..<32 {
+                let player = AVAudioPlayerNode()
+                engine.attach(player)
+                engine.connect(player, to: engine.mainMixerNode, format: format)
+                players.append(player)
+                busyUntil.append(0)
+            }
+            engine.mainMixerNode.outputVolume = 0.56
+        }
+        #if os(macOS)
+        // The macOS test harness renders offline without opening the speakers.
+        try engine.enableManualRenderingMode(.offline, format: AVAudioFormat(
+            standardFormatWithSampleRate: Voice.rate, channels: 2)!, maximumFrameCount: 4096)
+        #endif
+        try engine.start()
+    }
+
+    func update(_ message: String, music: Bool, effects: Bool) throws {
+        let now = ProcessInfo.processInfo.systemUptime
+        let notes = try voices(message, at: now)
+        guard !notes.isEmpty else { return }
+        guard music || effects else { return }
+        if !engine.isRunning { try start() }
+        for note in notes where note.music ? music : effects {
+            guard let i = busyUntil.firstIndex(where: { $0 <= now }) else { continue }
+            let buffer = cache[note.key] ?? note.samples()
+            cache[note.key] = buffer
+            let player = players[i]
+            player.stop()
+            player.volume = Float(note.volume)
+            player.scheduleBuffer(buffer, at: nil)
+            let delay = max(0, note.delay - (ProcessInfo.processInfo.systemUptime - now))
+            #if os(macOS)
+            player.play(at: AVAudioTime(sampleTime: engine.manualRenderingSampleTime + Int64(delay*Voice.rate), atRate: Voice.rate))
+            #else
+            player.play(at: AVAudioTime(hostTime: mach_absolute_time() + AVAudioTime.hostTime(forSeconds: delay + 0.01)))
+            #endif
+            busyUntil[i] = now + delay + note.length + 0.05
+        }
+    }
+
+    #if os(macOS)
+    func testPeak() throws -> Float {
+        guard engine.isRunning else { return 0 }
+        let buffer = AVAudioPCMBuffer(pcmFormat: engine.manualRenderingFormat, frameCapacity: 4096)!
+        var peak: Float = 0
+        for _ in 0..<8 {
+            let status = try engine.renderOffline(4096, to: buffer)
+            if status == .cannotDoInCurrentContext { continue }
+            precondition(status == .success)
+            for i in 0..<Int(buffer.frameLength) {
+                peak = max(peak,abs(buffer.floatChannelData![0][i]))
+            }
+        }
+        return peak
+    }
+    #endif
+
+    func stop() {
+        for player in players { player.stop() }
+        engine.stop()
+        busyUntil = players.map { _ in 0 }
+    }
+}

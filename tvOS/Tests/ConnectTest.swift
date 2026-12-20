@@ -27,5 +27,19 @@ import Foundation
         client.connect(to: host)
         try await waitFor { client.image != nil && client.snapshot?.code == code }
         print("Rejoined the same room.")
+        precondition(Room.roomCode(" abcd ") == "ABCD")
+        precondition(Room.roomCode("A1CD") == nil && Room.roomCode("ABCDE") == nil)
+        client.leave()
+        precondition(client.paused && client.snapshot == nil && client.lastRoom == code)
+        client.connect(to: host, joining: "XXXXXX")
+        try await waitFor { client.paused && client.status.contains("Room not found") }
+        precondition(client.lastRoom == code)
+        client.connect(to: host, fresh: true)
+        try await waitFor { client.snapshot != nil && client.snapshot?.code != code }
+        precondition(client.snapshot?.players.isEmpty == true)
+        client.connect(to: host, joining: code)
+        try await waitFor { client.snapshot?.code == code && client.image != nil }
+        precondition(client.snapshot?.players.count == 2)
+        print("Left, handled missing room, created another room and returned to the original match.")
     }
 }

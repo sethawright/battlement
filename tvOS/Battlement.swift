@@ -17,24 +17,32 @@ struct Display: View {
     @StateObject private var room = Room()
     @AppStorage("server") private var server = "SethMini.local:3211"
     @State private var draft = ""
+    @AppStorage("music") private var music = true
+    @AppStorage("effects") private var effects = true
+    @State private var entry = ""
     @State private var configuring = false
+    @State private var editingServer = false
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
         ZStack {
             LinearGradient(colors: [Color(red: 0.12,green: 0.12,blue: 0.23), ink],
                            startPoint: .top, endPoint: .bottom).ignoresSafeArea()
-            if configuring {
+            if editingServer {
                 settings
+            } else if configuring {
+                roomMenu
             } else if !room.status.isEmpty {
                 VStack(spacing: 36) {
                     banner
                     Text(room.status).font(.headline)
-                    Button("Server settings", action: configure)
+                    Button("Rooms & sound", action: configure)
                 }
             } else if let state = room.snapshot {
                 if let game = state.game, let image = room.image {
                     battlefield(state,game,image)
+                        .focusable()
+                        .focusEffectDisabled()
                 } else {
                     lobby(state)
                 }
@@ -45,9 +53,19 @@ struct Display: View {
         .onChange(of: phase, initial: true) { old, value in
             UIApplication.shared.isIdleTimerDisabled = value == .active
             if value == .background { room.stop() }
-            if value == .active && (old != .inactive || room.snapshot == nil) { room.connect(to: server) }
+            room.music = music
+            room.effects = effects
+            if value == .active && !room.paused && (old != .inactive || room.address.isEmpty) {
+                room.connect(to: server)
+            }
         }
-        .onPlayPauseCommand { if !configuring { configure() } }
+        .onChange(of: music) { _, enabled in room.music = enabled }
+        .onChange(of: effects) { _, enabled in room.effects = enabled }
+        .onPlayPauseCommand {
+            if editingServer { editingServer = false }
+            else if configuring { configuring = false }
+            else { configure() }
+        }
     }
 
     private var banner: some View {
@@ -56,8 +74,44 @@ struct Display: View {
     }
 
     private func configure() {
-        draft = server
+        entry = ""
         configuring = true
+    }
+
+    private func watch(_ code: String? = nil) {
+        configuring = false
+        room.connect(to: server, fresh: code == nil, joining: code)
+    }
+
+    private var roomMenu: some View {
+        VStack(spacing: 34) {
+            Text(room.snapshot.map { "Room " + $0.code } ?? "Rooms").font(.title.bold()).foregroundStyle(gold)
+            Text("Switching the TV leaves phone players in their current room.").font(.callout)
+            HStack(spacing: 36) {
+                Button("Back") { configuring = false }
+                Button("New room") { watch() }
+                if room.snapshot != nil {
+                    Button("Leave room") { room.leave() }
+                } else if let code = room.lastRoom {
+                    Button("Rejoin " + code) { watch(code) }
+                }
+            }
+            HStack(spacing: 36) {
+                TextField("Four-letter room code", text: $entry)
+                    .autocorrectionDisabled().textInputAutocapitalization(.characters)
+                Button("Join room") {
+                    if let code = Room.roomCode(entry) { watch(code) }
+                }.disabled(Room.roomCode(entry) == nil)
+            }
+            Divider()
+            HStack(spacing: 36) {
+                Button(music ? "Music on" : "Music off") { music.toggle() }
+                Button(effects ? "Effects on" : "Effects off") { effects.toggle() }
+                Button("Server settings") { draft = server; editingServer = true }
+            }
+            Text("Play/Pause opens this menu during a match. The game keeps running.").font(.callout)
+        }.frame(maxWidth: 1140)
+        .onExitCommand { configuring = false }
     }
 
     private var settings: some View {
@@ -67,15 +121,16 @@ struct Display: View {
             TextField("hostname:port", text: $draft)
                 .keyboardType(.URL).autocorrectionDisabled().textInputAutocapitalization(.never)
             HStack(spacing: 40) {
-                Button("Cancel") { configuring = false }
+                Button("Cancel") { editingServer = false }
                 Button("Connect") {
+                    editingServer = false
                     server = draft.trimmingCharacters(in: .whitespacesAndNewlines)
                     configuring = false
                     room.connect(to: server)
                 }.disabled(Room.endpoint(draft) == nil)
             }
         }.frame(maxWidth: 920)
-        .onExitCommand { configuring = false }
+        .onExitCommand { editingServer = false }
     }
 
     private func lobby(_ state: Snapshot) -> some View {
@@ -111,7 +166,7 @@ struct Display: View {
             Text("The first captain can add bots. Everyone taps Ready, then the captain starts the game.")
                 .font(.callout)
             HStack(spacing: 46) {
-                Button("Server settings", action: configure)
+                Button("Rooms & sound", action: configure)
                 Button("New room") { room.connect(to: server, fresh: true) }
             }.font(.callout)
         }
@@ -125,6 +180,7 @@ struct Display: View {
                 Text(game.heading(now: state.now).uppercased()).bold()
                 Spacer()
                 Text(game.clock(now: state.now)).monospacedDigit().foregroundStyle(gold)
+                Image(systemName: "playpause.circle").accessibilityLabel("Rooms and sound")
                 Text("  ·  \(state.code)").foregroundStyle(.secondary)
             }.font(.system(size: 36, weight: .bold, design: .rounded))
             Image(decorative: image, scale: 1).resizable().interpolation(.none)
