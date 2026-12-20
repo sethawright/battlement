@@ -1,0 +1,33 @@
+# BATTLEMENT for Apple TV
+
+The TV displays a shared board. Each player controls a seat from their phone.
+The Mac runs the existing game server and must stay awake during play.
+
+## Run on a TV
+
+1. Start the game server from the repository root with `PORT=3211 node server.js`.
+2. Connect the Mac, TV and phones to the same local network. On the TV, open
+   Settings → Remotes and Devices → Remote App and Devices. Pair the TV in
+   Xcode using the code on the TV. Enable Developer Mode if prompted.
+3. Open `Battlement.xcodeproj` in Xcode. Select the Battlement target, choose
+   your team under Signing & Capabilities and select the paired TV as the
+   destination. Run the app on tvOS 17 or later and allow local network access.
+4. The display connects to `SethMini.local:3211`. Press Play/Pause to change
+   the address. If phones cannot resolve the hostname, use the Mac's LAN
+   address and port. The QR code uses the same address.
+5. Scan the QR code on each phone. The first captain can add bots. Once all
+   players are ready, the captain starts the match.
+
+The display uses the bundled rules and board painter from the repository.
+Rebuild it when those scripts change. The TV client has no audio.
+
+## Check on macOS
+
+Run from this directory with Xcode and Node installed.
+
+- `sh Tests/render.sh` renders sample matches and saves preview images.
+- `sh Tests/connect.sh SethMini.local:3211` creates a temporary room on the
+  running server, joins a controller, starts a bot match and checks reconnection.
+
+These tests exercise the renderer and network client. Check the SwiftUI layout
+and scan the QR code on the target TV before a demo.

@@ -1,0 +1,150 @@
+import Combine
+import Foundation
+import CoreGraphics
+
+struct Snapshot: Decodable {
+    struct Player: Decodable, Identifiable {
+        let id: Int
+        let name: String
+        let ready, online: Bool
+        let bot: Bool?
+    }
+
+    struct Game: Decodable {
+        struct Board: Decodable, Identifiable {
+            let id, score, hits: Int
+            let name: String
+            let out: Bool
+            let locked, offer: Bool?
+            let slots: Int?
+            let safe: [Int]
+            func detail(_ phase: String) -> String {
+                if out { return "Out" }
+                switch phase {
+                case "choose": return locked == true ? "Locked" : "Picking"
+                case "arm": return "\(slots ?? 0) to place"
+                case "battle": return "\(hits) hits"
+                case "repair", "last": return safe.isEmpty ? "Exposed" : "\(safe.count) safe"
+                case "tally" where offer == true: return "Continue?"
+                default: return ""
+                }
+            }
+        }
+        let phase: String
+        let round, rounds: Int
+        let until: Double?
+        let fireAt: Double?
+        let boards: [Board]
+
+        func heading(now: Double) -> String {
+            if phase == "battle" && now < (fireAt ?? 0) { return "Take aim" }
+            if phase == "battle" && round == rounds { return "Final battle" }
+            return ["choose":"Choose a keep", "arm":"Place cannons", "battle":"Bombard",
+                    "settle":"Cease fire", "repair":"Rebuild", "last":"Last piece",
+                    "retry":"Rebuild again", "tally":"Tally", "results":"Final standings"][phase] ?? phase
+        }
+        func clock(now: Double) -> String {
+            guard phase != "results", let end = until else { return "" }
+            let deadline = phase == "battle" && now < (fireAt ?? 0) ? fireAt ?? end : end
+            return "\(Int(ceil(max(0, deadline-now)/1000)))s"
+        }
+    }
+
+    let code: String
+    let now: Double
+    let rounds: Int
+    let players: [Player]
+    let game: Game?
+}
+
+@MainActor final class Room: ObservableObject {
+    @Published private(set) var snapshot: Snapshot?
+    @Published private(set) var image: CGImage?
+    @Published private(set) var status = "Connecting…"
+    @Published private(set) var address = ""
+    private var code: String?
+    private var connection: URLSessionWebSocketTask?
+    private var loop: Task<Void,Never>?
+    private let resources: URL
+
+    init(resources: URL = Bundle.main.resourceURL!) {
+        self.resources = resources
+    }
+
+    static func endpoint(_ address: String) -> URL? {
+        let host = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !host.isEmpty, !host.contains("/"), !host.contains("@"),
+              !host.contains("?"), !host.contains("#"),
+              let parts = URLComponents(string:"ws://" + host),
+              let name = parts.host, !name.isEmpty, let port = parts.port,
+              (1...65535).contains(port) else { return nil }
+        return parts.url
+    }
+
+    func stop() {
+        loop?.cancel()
+        connection?.cancel(with: .goingAway, reason: nil)
+        connection = nil
+    }
+
+    func connect(to host: String, fresh: Bool = false) {
+        stop()
+        if fresh || address != host { code = nil }
+        address = host
+        status = "Connecting…"
+        snapshot = nil
+        image = nil
+        guard let url = Self.endpoint(host) else {
+            status = "Enter the game server as hostname:port."
+            return
+        }
+        loop = Task {
+            do {
+                let renderer = try Renderer(resources: resources)
+                while !Task.isCancelled {
+                    let socket = URLSession.shared.webSocketTask(with: url)
+                    socket.maximumMessageSize = 512 * 1024
+                    connection = socket
+                    socket.resume()
+                    do {
+                        try await watch(socket, renderer)
+                    } catch {
+                        guard !Task.isCancelled else { return }
+                        status = "Waiting for \(host) · Retrying…"
+                    }
+                    socket.cancel(with: .goingAway, reason: nil)
+                    try await Task.sleep(for: .seconds(2))
+                }
+            } catch {
+                if !Task.isCancelled { status = error.localizedDescription }
+            }
+        }
+    }
+
+    private func watch(_ socket: URLSessionWebSocketTask, _ renderer: Renderer) async throws {
+        let request = code.map { ["type":"join", "code":$0] } ?? ["type":"create"]
+        let payload = try JSONEncoder().encode(request)
+        try await socket.send(.string(String(decoding: payload, as: UTF8.self)))
+        while !Task.isCancelled {
+            let message = try await socket.receive()
+            try Task.checkCancellation()
+            guard case .string(let text) = message else { continue }
+            let data = Data(text.utf8)
+            if let notice = try? JSONDecoder().decode([String:String].self, from: data) {
+                if let error = notice["error"] {
+                    code = nil
+                    status = error
+                    return
+                }
+                continue // Initial server IP announcement
+            }
+            let frame = try JSONDecoder().decode(Snapshot.self, from: data)
+            let next = frame.game == nil ? nil : try await renderer.image(text)
+            try Task.checkCancellation()
+            code = frame.code
+            image = next
+            snapshot = frame
+            status = ""
+        }
+    }
+}
