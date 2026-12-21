@@ -1,4 +1,4 @@
-import {rebuildMs,scoreFrame,wipeMs,phases,colors,symbols,key,xy,compare,owner} from './rules.js'
+import {resultAction,rebuildMs,scoreFrame,wipeMs,phases,colors,symbols,key,xy,compare,owner} from './rules.js'
 import {sound,unlockAudio,silence} from './audio.js'
 import {display} from './view.js'
 const $=id=>document.getElementById(id)
@@ -145,11 +145,6 @@ function phaseTitle(r){
   if(g.phase==='repair'&&g.rescues)return 'Extra rebuild '+g.rescues
   return phases[g.phase]
 }
-function resultAction(r){
-  const leader=r.me===r.leader
-  const ready=r.players.find(p=>p.id===r.me)?.ready
-  return leader&&r.players.length>=2&&r.players.every(p=>p.ready&&p.online)?'Rematch':ready?'Unready':'Ready'
-}
 let held,aimPhase
 function stop(){clearInterval(held);held=null}
 function controller(r,p){
@@ -259,6 +254,12 @@ function moveBy(dx,dy){
   act('aim')
 }
 const track=$('track'),center=$('fire')
+// A drag can start on a label or pass over the feedback outside the track.
+for(const event of ['selectstart','contextmenu','dragstart']){
+  $('pad').addEventListener(event,e=>{
+    if(document.body.classList.contains('playing'))e.preventDefault()
+  })
+}
 let press,holdTimer
 function cancelPress(){
   clearTimeout(holdTimer)
@@ -272,6 +273,7 @@ const slop=7
 const distance=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)
 track.onpointerdown=e=>{
   if(e.button!==0||!state?.game||press||track.disabled)return
+  if(e.pointerType==='touch')e.preventDefault()
   track.setPointerCapture(e.pointerId)
   press={start:e,firing:false}
   center.classList.add('pressed')
@@ -347,9 +349,19 @@ aux.onclick=()=>{
 function cycleHome(dir){
   act('cycle',{dir})
 }
+$('again').onclick=()=>{if(state?.game?.phase==='results')primary()}
+$('backLobby').onclick=()=>{
+  if(state?.game?.phase==='results'&&state.me===state.leader)send({type:'lobby'})
+}
 function primary(){
   const phase=state.game.phase
-  if(phase==='results')return send({type:resultAction(state)==='Rematch'?'start':'ready'})
+  if(phase==='results'){
+    if(resultAction(state)!=='Rematch')return send({type:'ready'})
+    // In a solo rematch the bots are already ready. Keep the server's
+    // normal ready check by sending both actions on the same socket.
+    if(!state.players.find(p=>p.id===state.me).ready)send({type:'ready'})
+    return send({type:'start'})
+  }
   if(phase==='tally'){
     if(board().offer)act('continue')
     return
@@ -403,6 +415,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(phase==='tally'||phase==='results'){
+    if(phase==='results'&&k==='Space'&&e.target.closest('#replay button'))return
     if(k==='Space'||phase==='tally'&&k==='KeyC'){
       e.preventDefault()
       if(!e.repeat)primary()
@@ -467,12 +480,23 @@ function screenView(r){
   }
   const sweeping=g.phase==='tally'&&r.now<g.sweepStart+wipeMs
   const final=g.phase==='results'
+  hide('replay',!final||r.me===null)
   txt('phase',g.round+' / '+g.rounds+'   ·   '+phaseTitle(r))
   txt('clock',g.phase==='results'?'':clock(r)+'s')
   txt('tip',instructions[g.phase])
   if(final){
     const rank=standings(g)
-    const hint=r.me===null?'Ready up on your controllers':'Space · '+resultAction(r)+(r.me===r.leader?'   /   L · Lobby':'')
+    const captain=r.players.find(p=>p.id===r.leader)
+    const waiting=r.players.filter(p=>!p.ready||!p.online)
+    const action=resultAction(r)
+    txt('againLabel',action)
+    hide('backLobby',r.me!==r.leader)
+    const hint=action==='Rematch'?'Play again with the same crew':
+      !captain?'Reconnect a controller to play again':
+      r.players.some(p=>!p.online)?captain.name+' can return to the lobby to remove offline players':
+      r.players.every(p=>p.bot||p.id===r.leader)?captain.name+' can select Rematch':
+      waiting.length?'Ready up to play again · Waiting for '+waiting.map(p=>p.name).join(', '):
+      captain.name+' can start the rematch'
     txt('tip',rank.title+' · '+hint)
   }
   if(sweeping)txt('tip','Clearing stray blocks…')

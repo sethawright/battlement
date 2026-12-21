@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import WebSocket from 'ws'
 import {http,wss} from './server.js'
 import {start,tick,action} from './match.js'
-import {castleSecured,scoreFrame,trimWalls,key,piece,capture,compare,fits,cells,inside,owner,xy} from './rules.js'
+import {resultAction,castleSecured,scoreFrame,trimWalls,key,piece,capture,compare,fits,cells,inside,owner,xy} from './rules.js'
 import {playBot} from './bots.js'
 
 test('only players can start and score, and a player can reclaim their seat', {timeout:5000}, async t=>{
@@ -37,6 +37,27 @@ test('only players can start and score, and a player can reclaim their seat', {t
     await connect({...join,name:'   '})
     const last=await connect(join)
     assert.deepEqual(last.room.players.map(p=>p.name),['player 1','Player 2','Player 3'])
+  })
+  await t.test('a solo player can rematch two bots and return to the lobby',async t=>{
+    const tv=await connect({type:'create'})
+    const pad=await connect({type:'join',code:tv.room.code,play:true})
+    for(const type of ['bot','bot','ready','start'])pad.send({type})
+    await pad.wait(r=>r.game?.phase==='choose')
+    const now=Date.now()
+    t.mock.method(Date,'now',()=>now+3600000)
+    const result=await pad.wait(r=>r.game?.phase==='results')
+    assert.equal(resultAction(result),'Rematch')
+    assert.equal(result.players.length,3)
+    pad.send({type:'ready'})
+    pad.send({type:'start'})
+    const next=await pad.wait(r=>r.game?.phase==='choose')
+    assert.equal(next.game.round,1)
+    assert.equal(next.code,result.code)
+    t.mock.method(Date,'now',()=>now+7200000)
+    await pad.wait(r=>r.game?.phase==='results')
+    pad.send({type:'lobby'})
+    const lobby=await pad.wait(r=>r.game===null)
+    assert.equal(lobby.players.length,3)
   })
   const tv=await connect({type:'create'})
   const join={type:'join',code:tv.room.code}
@@ -672,4 +693,19 @@ test('bot rotates a horizontal piece into a vertical breach before expanding',()
   playBot(g,b,g.until-1000)
   assert.equal(b.error,'')
   assert.deepEqual(b.safe,[b.keeps[b.home]])
+})
+
+test('results offer immediate solo rematches but require all human players to ready up',()=>{
+  const human={id:0,online:true,ready:false}
+  const bot={id:1,online:true,ready:true,bot:true}
+  const room={players:[human,bot,{...bot,id:2}],leader:0,me:0}
+  assert.equal(resultAction(room),'Rematch')
+  assert.equal(resultAction({...room,me:null}),null)
+  room.players[1]={...bot,bot:false}
+  assert.equal(resultAction(room),'Ready')
+  assert.equal(resultAction({...room,me:1}),'Unready')
+  human.ready=true
+  assert.equal(resultAction(room),'Rematch')
+  room.players[1].online=false
+  assert.equal(resultAction(room),'Unready')
 })

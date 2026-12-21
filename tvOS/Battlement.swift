@@ -186,16 +186,30 @@ struct Display: View {
             Image(decorative: image, scale: 1).resizable().interpolation(.none)
                 .aspectRatio(1.8, contentMode: .fit)
                 .overlay(Rectangle().stroke(gold.opacity(0.55),lineWidth: 3))
-            HStack(spacing: 34) {
-                ForEach(game.boards) { board in
-                    HStack(spacing: 12) {
-                        Text(board.name).bold().lineLimit(1)
-                        Text("\(board.score) pts").monospacedDigit()
-                        Text(board.detail(game.phase)).fontWeight(.medium)
-                    }.foregroundStyle(teams.indices.contains(board.id) ? teams[board.id] : cream).frame(maxWidth: .infinity)
-                }
-            }.font(.system(size: 33, design: .rounded)).lineLimit(1).minimumScaleFactor(0.65)
+            if game.phase == "results" {
+                VStack(spacing: 10) {
+                    Text(state.replayHint).foregroundStyle(gold).bold()
+                    if let captain = state.players.first(where: { $0.id == state.leader }) {
+                        Text("Change players or settings? " + captain.name + " can select Return to lobby or press L.")
+                            .font(.callout)
+                    }
+                }.lineLimit(1).minimumScaleFactor(0.65)
+            } else {
+                scores(game)
+            }
         }.frame(maxWidth: 1536)
+    }
+
+    private func scores(_ game: Snapshot.Game) -> some View {
+        HStack(spacing: 34) {
+            ForEach(game.boards) { board in
+                HStack(spacing: 12) {
+                    Text(board.name).bold().lineLimit(1)
+                    Text("\(board.score) pts").monospacedDigit()
+                    Text(board.detail(game.phase)).fontWeight(.medium)
+                }.foregroundStyle(teams.indices.contains(board.id) ? teams[board.id] : cream).frame(maxWidth: .infinity)
+            }
+        }.font(.system(size: 33, design: .rounded)).lineLimit(1).minimumScaleFactor(0.65)
     }
 }
 

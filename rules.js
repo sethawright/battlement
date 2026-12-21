@@ -155,3 +155,13 @@ export function castleSecured(old,g){
   if(!old||old.round!==g.round||!['choose','repair','last'].includes(old.phase))return false
   return g.boards.some((b,i)=>b.safe.some(k=>!old.boards[i].safe.includes(k)))
 }
+
+export function resultAction({players,leader,me}){
+  const player=players.find(p=>p.id===me)
+  if(!player)return null
+  const others=players.filter(p=>p.id!==me)
+  if(me===leader&&player.online&&others.length&&others.every(p=>p.online&&p.ready)){
+    if(player.ready||others.every(p=>p.bot))return 'Rematch'
+  }
+  return player.ready?'Unready':'Ready'
+}

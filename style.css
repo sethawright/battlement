@@ -51,7 +51,9 @@ button:disabled{opacity:.48;cursor:default}
 label{display:inline-flex;align-items:center;margin:6px;gap:4px}
 label input{width:auto;min-height:22px;accent-color:var(--gold)}
 #standby button,#settings{margin:7px 0}
-#track,#fire,#actions button{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.playing #pad,.playing #pad *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#controls,#controls *{touch-action:none}
+#track>span{pointer-events:none}
 #track{position:relative;display:grid;place-items:center;height:40dvh;background:linear-gradient(90deg,transparent 49.7%,#ffffff15 49.7% 50.3%,transparent 50.3%),linear-gradient(transparent 49.7%,#ffffff15 49.7% 50.3%,transparent 50.3%),radial-gradient(circle,#0d1020 28%,#53576b 28% 29%,transparent 29% 42%,#41465e 42% 43%,transparent 43%),#171a2d;box-shadow:inset 0 0 20px #07080f;border:3px solid var(--player);color:var(--player);font-size:25px}
 #actions{margin-top:14px}
 #actions button{height:14dvh;min-height:56px;font-size:32px}
@@ -77,6 +79,10 @@ summary{cursor:pointer}
 #scores span{background:#10111c;padding:3px 7px;flex:1;box-shadow:inset 4px 0 currentColor;overflow-wrap:anywhere}
 #sea{margin:auto;box-shadow:0 0 0 2px #101014,0 0 0 5px #98918b,0 0 0 8px #504f57,0 0 0 10px #07080f}
 #sea canvas{width:100%!important;height:auto!important;display:block;image-rendering:pixelated}
+#replay{justify-content:center;flex-wrap:wrap;margin:18px auto 10px;gap:14px}
+#replay button{width:auto;font-size:clamp(20px,3dvh,30px);min-height:42px}
+#replay kbd{font:600 .63em system-ui;border:1px solid currentColor;padding:1px 6px;border-radius:4px;vertical-align:middle;margin-left:6px}
+#arena:has(#replay:not([hidden])) #sea{max-width:max(54dvh,180dvh - 360px)}
 #tip{font:clamp(18px,2.8dvh,30px)/1 var(--display);color:var(--paper);margin:16px auto 4px;max-width:none;text-shadow:2px 2px black}
 .laptop.playing #pad{box-shadow:none;background:transparent;width:100%;padding:0;display:block}
 .laptop.playing #controls,.laptop.playing #message{display:none}
@@ -139,7 +145,7 @@ html.in-game body{position:fixed;inset:0;touch-action:none;padding:env(safe-area
 .playing:not(.laptop) #controls{display:flex;flex-direction:column;flex:1;min-height:0}
 .playing:not(.laptop) #track{flex:1;min-height:0;height:auto;padding:0}
 #track:active:enabled,#track:hover:enabled{filter:none;transform:none;box-shadow:inset 0 0 20px #07080f}
-#track #fire{display:grid;place-items:center;color:var(--ink);font-family:var(--display);text-shadow:none;pointer-events:none}
+#track #fire{display:grid;place-items:center;color:var(--ink);font-family:var(--display);text-shadow:none}
 .playing #feedback{min-height:3em;font-size:clamp(14px,2dvh,17px)}
 .playing #actions button{height:clamp(56px,11dvh,98px)}
 .playing #pad h2{font-size:clamp(23px,4dvh,34px);overflow-wrap:anywhere}

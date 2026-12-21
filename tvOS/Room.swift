@@ -54,7 +54,22 @@ struct Snapshot: Decodable {
     let code: String
     let now: Double
     let rounds: Int
+    let leader: Int?
     let players: [Player]
+
+    var replayHint: String {
+        guard let captain = players.first(where: { $0.id == leader }) else {
+            return "Reconnect a controller or press Play/Pause for a new room."
+        }
+        if players.contains(where: { !$0.online }) {
+            return "\(captain.name), select Return to lobby to change players."
+        }
+        let waiting = players.filter { !$0.ready && $0.bot != true }
+        if waiting.isEmpty || players.allSatisfy({ $0.id == leader || $0.bot == true }) {
+            return "\(captain.name), select Rematch on your controller or press Space."
+        }
+        return waiting.map { $0.name }.joined(separator: ", ") + " — select Ready to play again."
+    }
     let game: Game?
 }
 
