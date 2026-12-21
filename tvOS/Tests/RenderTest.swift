@@ -5,6 +5,8 @@ import ImageIO
     static func main() async throws {
         let renderer = try Renderer(resources: URL(fileURLWithPath: CommandLine.arguments[1]))
         let audio = try Soundtrack(resources: URL(fileURLWithPath: CommandLine.arguments[1]))
+        let tile = try await renderer.cover()
+        precondition(tile.width == 512 && tile.height == 144)
         var tested = Set<String>()
         var count = 0
         while let line = readLine() {

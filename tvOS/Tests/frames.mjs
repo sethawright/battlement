@@ -25,3 +25,17 @@ game.phase='results'
 game.sound='win'
 game.event++
 console.log(JSON.stringify({kind:'crosscourt',code:'DEMO',players,now:5000,me:null,game}))
+
+import {startSky,tickSky} from '../../skytilt.js'
+const pilots=players.slice(0,2)
+const duel=startSky(pilots,0)
+const skyFrame=()=>console.log(JSON.stringify({kind:'skytilt',code:'DEMO',players:pilots,now:duel.time,me:null,game:duel}))
+skyFrame()
+for(let t=20;t<9000;t+=20){
+  const event=duel.event
+  tickSky(duel,t)
+  if(duel.event!==event||t===2940)skyFrame()
+}
+duel.riders[0].score=5
+Object.assign(duel,{phase:'results',winner:0,scorer:0,reason:'High strike',sound:'win',event:duel.event+1})
+skyFrame()

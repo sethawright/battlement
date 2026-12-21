@@ -8,6 +8,18 @@ player can add bots. All human players select **Ready**, then the host starts.
 | --- | --- | --- |
 | Battlement | 2–3 | Defend your forts and outscore the other captains. |
 | Crosscourt | 4 | Keep the ball off your edge and be the last paddle standing. |
+| Skytilt | 2 | Meet your rival in midair and score from above. |
+
+## Skytilt
+
+Invite a second rider or add a bot. Steer with the left and right buttons,
+tap or hold **Flap** to climb, and use **Dive** to drop through a platform.
+On a keyboard, use **← / →** or **A / D** to steer, **Space** to flap and
+**↓** or **S** to dive. Flying past either edge brings you out on the other side.
+
+The higher rider earns a point on contact. Level hits knock both riders back.
+After 18 seconds without a score, fly through the moving gold ring to take
+the point. First to five wins.
 
 ## Crosscourt
 
@@ -64,7 +76,7 @@ npm ci
 npm start
 ```
 
-1. **Put it on the big screen.** Open the address printed in the terminal and select **Battlement** or **Crosscourt**. Mirror that tab to your TV with AirPlay or plug in an HDMI cable. A laptop screen works too.
+1. **Put it on the big screen.** Open the address printed in the terminal and select **Battlement**, **Crosscourt**, or **Skytilt**. Mirror that tab to your TV with AirPlay or plug in an HDMI cable. A laptop screen works too.
 2. **Pass around the code.** Scan the QR code on each phone, or open the same address and enter the four-letter room code. Tap **Play** to join. Spectators can pick **Watch** anytime.
 3. **Pick a fight.** The first player can fill empty seats with bots and choose **3 or 7 rounds** in Battlement. Everyone taps **Ready**, then the first player taps **Start game**.
 

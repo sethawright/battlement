@@ -1,3 +1,4 @@
+import {startSky,fly,tickSky} from './skytilt.js'
 import {games} from './games.js'
 import {startCourt,movePaddle,tickCourt} from './crosscourt.js'
 import {defaultGunHP,gunOptions} from './rules.js'
@@ -11,7 +12,11 @@ import {WebSocketServer} from 'ws'
 import QRCode from 'qrcode'
 
 const rooms = new Map()
-const files = new Map(['games.js','crosscourt.js','court-view.js','court-controls.js','index.html','panorama.js','audio.js','game.js','style.css','view.js','rules.js'].map(f =>
+const realTime={
+  crosscourt:{start:startCourt,input:movePaddle,tick:tickCourt},
+  skytilt:{start:startSky,input:fly,tick:tickSky}
+}
+const files = new Map(['skytilt.js','sky-view.js','sky-controls.js','games.js','crosscourt.js','court-view.js','court-controls.js','index.html','panorama.js','audio.js','game.js','style.css','view.js','rules.js'].map(f =>
   ['/'+f, [readFileSync(f), f.endsWith('js')?'application/javascript':f.endsWith('css')?'text/css':'text/html']]))
 files.set('/jersey.woff2',[readFileSync('node_modules/@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2'),'font/woff2'])
 files.set('/phaser.js',[readFileSync('node_modules/phaser/dist/phaser.min.js'),'application/javascript'])
@@ -62,9 +67,9 @@ function seat(r,name,bot=false){
 }
 function input(r,p,m,now){
   const game=games[r.kind]
-  const court=r.kind==='crosscourt'
+  const realtime=realTime[r.kind]
   if(active(r)){
-    if(court)return movePaddle(r.game,p.id,m)
+    if(realtime)return realtime.input(r.game,p.id,m,now)
     tick(r.game,now)
     if(!active(r))return broadcast(r)
     action(r.game,r.game.boards.find(b=>b.id===p.id),m,now)
@@ -72,7 +77,7 @@ function input(r,p,m,now){
   }
   if(m.type==='ready')p.ready=!p.ready
   if(p===leader(r)){
-    if(!court&&m.type==='settings'&&!r.game){
+    if(!realtime&&m.type==='settings'&&!r.game){
       r.rounds=m.rounds===3?3:7
       r.delta=!!m.delta
       if(gunOptions.includes(m.gunHP))r.gunHP=m.gunHP
@@ -88,8 +93,8 @@ function input(r,p,m,now){
       r.players.forEach(q=>q.ready=q.bot)
     }
     if(m.type==='start'&&r.players.length>=game.min&&r.players.every(q=>online(q)&&q.ready)){
-      if(!court&&r.game)r.players.push(r.players.shift())
-      r.game=court?startCourt(r.players,now):start(r.players,r.rounds,r.delta,now,r.game?.winners??[],r.gunHP)
+      if(!realtime&&r.game)r.players.push(r.players.shift())
+      r.game=realtime?realtime.start(r.players,now):start(r.players,r.rounds,r.delta,now,r.game?.winners??[],r.gunHP)
       r.players.forEach(q=>q.ready=q.bot)
     }
   }
@@ -164,7 +169,7 @@ setInterval(()=>{
     if(!r.clients.size&&now-r.empty>300000){rooms.delete(r.code);continue}
     const count=r.players.length
     if(!r.game)r.players=r.players.filter(p=>online(p)||now-p.away<20000)
-    if(active(r)&&r.kind==='crosscourt')continue
+    if(active(r)&&realTime[r.kind])continue
     if(active(r)){
       tick(r.game,now)
       if(now>=(r.botTime||0)){
@@ -175,12 +180,13 @@ setInterval(()=>{
     }else if(r.players.length!==count)broadcast(r)
   }
 },50).unref()
-// The paddle game benefits from a higher refresh rate than the siege.
+// Run the faster arcade games independently of the siege clock.
 setInterval(()=>{
   const now=Date.now()
   for(const r of rooms.values()){
-    if(r.kind!=='crosscourt'||!active(r))continue
-    tickCourt(r.game,now)
+    const mode=realTime[r.kind]
+    if(!mode||!active(r))continue
+    mode.tick(r.game,now)
     if(r.clients.size)broadcast(r)
   }
 },1000/60).unref()

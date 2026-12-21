@@ -22,6 +22,7 @@ struct Display: View {
     @State private var entry = ""
     @State private var needsResume = false
     @State private var picking = true
+    @State private var skyArt: CGImage?
     @State private var configuring = false
     @State private var editingServer = false
     @Environment(\.scenePhase) private var phase
@@ -54,6 +55,12 @@ struct Display: View {
         }
         .foregroundStyle(cream)
         .preferredColorScheme(.dark)
+        .task {
+            guard skyArt == nil, let resources = Bundle.main.resourceURL else { return }
+            skyArt = await Task.detached {
+                try? await Renderer(resources: resources).cover()
+            }.value
+        }
         .onChange(of: phase, initial: true) { old, value in
             UIApplication.shared.isIdleTimerDisabled = value == .active
             if value == .background { room.stop(); needsResume = true }
@@ -90,15 +97,16 @@ struct Display: View {
                         room.connect(to: server, creating: game)
                     } label: {
                         VStack(spacing: 0) {
-                            if game == .crosscourt { courtBanner }
+                            if game == .skytilt { skyBanner }
+                            else if game == .crosscourt { courtBanner }
                             else { banner }
                             HStack {
-                                Text(game.title).font(.title3.bold())
+                                Text(game.title).font(.headline.bold())
                                 Spacer()
-                                Text(game == .crosscourt ? "4 players" : "2–3 players").font(.callout)
-                            }.padding(30)
+                                Text(game.seats).font(.callout)
+                            }.lineLimit(1).minimumScaleFactor(0.7).padding(22)
                         }
-                        .frame(width: 730)
+                        .frame(width: 500)
                         .background(Color(red: 0.12, green: 0.14, blue: 0.23))
                         .foregroundStyle(cream)
                     }.buttonStyle(.card)
@@ -107,6 +115,17 @@ struct Display: View {
             Text("Select a game to create a room, then scan the QR code with your phones.").font(.callout)
             Button("Join a room or change settings", action: configure).font(.callout)
         }
+    }
+
+    private var skyBanner: some View {
+        ZStack {
+            if let skyArt {
+                Image(decorative: skyArt, scale: 1).resizable().interpolation(.none)
+            }
+            Text("SKYTILT").font(.system(size: 68, weight: .black, design: .rounded))
+                .foregroundStyle(cream).shadow(color: .orange, radius: 0, y: 3)
+                .shadow(color: ink, radius: 2, y: 6)
+        }.aspectRatio(512.0/144, contentMode: .fit).frame(maxWidth: 1280)
     }
 
     private var courtBanner: some View {
@@ -136,7 +155,7 @@ struct Display: View {
                     ctx.fill(Path(frame), with: .color(color))
                 }
             }
-            Text("CROSSCOURT").font(.system(size: 82,weight: .black,design: .rounded)).italic()
+            Text("CROSSCOURT").font(.system(size: 64,weight: .black,design: .rounded)).italic()
                 .foregroundStyle(.white).shadow(color:.blue,radius:0,y:5).shadow(color:ink,radius:4,y:7)
         }.aspectRatio(1024.0/288.0, contentMode: .fit).frame(maxWidth: 1280)
     }
@@ -207,11 +226,14 @@ struct Display: View {
 
     private func lobby(_ state: Snapshot) -> some View {
         let court = state.kind == .crosscourt
+        let sky = state.kind == .skytilt
         let count = (state.kind ?? .battlement).capacity
         let palette: [Color] = court ? [.pink,.cyan,gold,.mint] : teams
         let labels = court ? ["↓","↑","←","→"] : ["◆","▲","●"]
         return VStack(spacing: 32) {
-            if court { courtBanner.frame(maxHeight: 250) } else { banner }
+            if sky { skyBanner.frame(maxHeight: 250) }
+            else if court { courtBanner.frame(maxHeight: 250) }
+            else { banner }
             HStack(alignment: .center, spacing: 56) {
                 QR(link: "http://\(server)/?room=\(state.code)&game=\((state.kind ?? .battlement).rawValue)")
                 VStack(alignment: .leading, spacing: 12) {
@@ -222,7 +244,7 @@ struct Display: View {
                 }
                 Divider().frame(height: 270)
                 VStack(alignment: .leading, spacing: 24) {
-                    Text(court ? "\(state.players.count) / 4 PLAYERS   ·   3 LIVES" : "\(state.players.count) / 3 CAPTAINS   ·   \(state.rounds) ROUNDS")
+                    Text(sky ? "\(state.players.count) / 2 RIDERS   ·   FIRST TO 5" : court ? "\(state.players.count) / 4 PLAYERS   ·   3 LIVES" : "\(state.players.count) / 3 CAPTAINS   ·   \(state.rounds) ROUNDS")
                         .font(.headline).foregroundStyle(gold)
                     ForEach(0..<count, id: \.self) { id in
                         HStack {
@@ -239,7 +261,7 @@ struct Display: View {
                     }
                 }.frame(width: 510)
             }.font(.system(size: 34, design: .rounded))
-            Text(court ? "Fill four seats with players or bots. Everyone taps Ready, then the host starts the game." : "The first captain can add bots. Everyone taps Ready, then the captain starts the game.")
+            Text(sky ? "Invite a rival or add a bot. Both riders ready up, then the host starts." : court ? "Fill four seats with players or bots. Everyone taps Ready, then the host starts the game." : "The first captain can add bots. Everyone taps Ready, then the captain starts the game.")
                 .font(.callout)
             HStack(spacing: 46) {
                 Button("Rooms & sound", action: configure)
@@ -251,7 +273,9 @@ struct Display: View {
     private func battlefield(_ state: Snapshot, _ game: Snapshot.Game, _ image: CGImage) -> some View {
         VStack(spacing: 14) {
             HStack {
-                if state.kind == .crosscourt {
+                if state.kind == .skytilt {
+                    Text("SKYTILT").foregroundStyle(gold)
+                } else if state.kind == .crosscourt {
                     Text("CROSSCOURT").foregroundStyle(gold)
                 } else if let round = game.round, let rounds = game.rounds {
                     Text("ROUND \(round)/\(rounds)").foregroundStyle(gold)
@@ -275,7 +299,9 @@ struct Display: View {
                     }
                 }.lineLimit(1).minimumScaleFactor(0.65)
             } else {
-                if state.kind == .crosscourt {
+                if state.kind == .skytilt {
+                    Text("Flap to climb  ·  Strike from above  ·  First to five wins").font(.callout)
+                } else if state.kind == .crosscourt {
                     Text("Defend your edge  ·  Three lives each  ·  Last paddle standing wins").font(.callout)
                 } else { scores(game) }
             }

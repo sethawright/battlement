@@ -184,6 +184,19 @@ export function sound(r,prev,clock,preparing){
   if(!ctx||!enabled.checked||ctx.state!=='running')return
   const g=r.game,old=prev?.game
   if(!g){pattern='';return}
+  if(r.kind==='skytilt'){
+    if(g.event===old?.event||!g.sound)return
+    const t=ctx.currentTime
+    if(g.sound==='launch')bugle([60,67])
+    if(g.sound==='clash'){
+      burst(effects,t,4100,.44,.17)
+      note(effects,t,1080,.23,.3,'triangle',740)
+    }
+    if(g.sound==='ring')bugle([72,76,79])
+    if(g.sound==='point')bugle([64,69])
+    if(g.sound==='win')bugle([57,64,69,73,76,81])
+    return
+  }
   if(r.kind==='crosscourt'){
     if(g.event===old?.event||!g.sound)return
     const t=ctx.currentTime

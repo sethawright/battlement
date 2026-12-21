@@ -2,6 +2,8 @@
 export const games = Object.freeze({
   battlement: {title:'Battlement', min:2, seats:3,
     brief:'Blast enemy walls, then rebuild around a keep. Highest surviving score wins.'},
+  skytilt: {title:'Skytilt', min:2, seats:2,
+    brief:'Flap above your rival and strike from higher up. Level hits bounce. First to five wins.'},
   crosscourt: {title:'Crosscourt', min:4, seats:4,
     brief:'Defend your edge. Each miss costs a life. Last paddle standing wins.'}
 })

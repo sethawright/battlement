@@ -46,7 +46,9 @@ class Canvas {
 }
 
 function render(surface, message) {
+  if(message==="")return skyCover(new Canvas(surface))
   const state = JSON.parse(message)
+  if(state.kind==="skytilt")return paintSky(new Canvas(surface),state)
   if(state.kind==="crosscourt")return paintCourt(new Canvas(surface),state)
   paint(new Canvas(surface), {...state, received:0, previous:null, localAim:null})
 }

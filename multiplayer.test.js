@@ -30,6 +30,26 @@ test('only players can start and score, and a player can reclaim their seat', {t
     client.room=await client.wait(r=>r.code)
     return client
   }
+  await t.test('Skytilt accepts two riders, isolates inputs and supports rejoining',async()=>{
+    const tv=await connect({type:'create',kind:'skytilt'})
+    const join={type:'join',code:tv.room.code,play:true}
+    const one=await connect(join),two=await connect(join)
+    one.send({type:'bot'})
+    one.send({type:'ready'})
+    two.send({type:'ready'})
+    const lobby=await tv.wait(r=>r.players?.every(p=>p.ready))
+    assert.equal(lobby.players.length,2)
+    one.send({type:'start'})
+    const start=await tv.wait(r=>r.game?.phase==='launch')
+    assert.equal(start.game.riders.length,2)
+    two.send({type:'fly',id:0,round:1,steer:-1,flap:true})
+    const frame=await tv.wait(r=>r.game?.riders[1].steer===-1)
+    assert.equal(frame.game.riders[0].steer,0)
+    assert.equal(frame.game.riders[1].held,true)
+    const again=await connect({...join,token:two.token})
+    assert.equal(again.room.kind,'skytilt')
+    assert.equal(again.room.me,1)
+  })
   await t.test('Crosscourt reserves four edges, rejects extra seats and routes input by socket',async()=>{
     const tv=await connect({type:'create',kind:'crosscourt'})
     const join={type:'join',code:tv.room.code,play:true}

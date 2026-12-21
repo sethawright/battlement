@@ -69,5 +69,25 @@ import Foundation
         client.connect(to: host)
         try await waitFor { client.snapshot?.code == court && client.snapshot?.kind == .crosscourt && client.image != nil }
         print("Crosscourt with three bots: verified paddle movement, live rally, rendering and reconnection.")
+        client.leave()
+        client.connect(to: host, creating: .skytilt)
+        try await waitFor { client.snapshot?.kind == .skytilt }
+        let duel = client.snapshot!.code
+        let pilot = URLSession.shared.webSocketTask(with: Room.endpoint(host)!)
+        defer { pilot.cancel(with: .goingAway, reason: nil) }
+        pilot.resume()
+        try await pilot.send(.string(#"{"type":"join","play":true,"code":"\#(duel)"}"#))
+        for command in ["bot","ready","start"] {
+            try await pilot.send(.string(#"{"type":"\#(command)"}"#))
+        }
+        try await waitFor { client.snapshot?.game?.phase == "flight" && client.image != nil }
+        try await pilot.send(.string(#"{"type":"fly","round":1,"steer":1,"flap":true}"#))
+        try await waitFor {
+            guard let riders = client.snapshot?.game?.riders, riders.count == 2 else { return false }
+            return riders[0].x > 232 && riders[0].y < 455
+        }
+        client.connect(to: host)
+        try await waitFor { client.snapshot?.code == duel && client.snapshot?.kind == .skytilt && client.image != nil }
+        print("Skytilt: verified simultaneous steering and lift, rendering and reconnection.")
     }
 }

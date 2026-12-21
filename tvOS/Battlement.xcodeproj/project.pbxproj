@@ -19,6 +19,7 @@
 		000000000000000000000032 /* ../audio.js in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000036 /* ../audio.js */; };
 		000000000000000000000040 /* ../crosscourt.js in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000042 /* ../crosscourt.js */; };
 		000000000000000000000041 /* ../court-view.js in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000043 /* ../court-view.js */; };
+		000000000000000000000044 /* ../sky-view.js in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000045 /* ../sky-view.js */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -36,6 +37,7 @@
 		000000000000000000000036 /* ../audio.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "../audio.js"; sourceTree = "<group>"; };
 		000000000000000000000042 /* ../crosscourt.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "../crosscourt.js"; sourceTree = "<group>"; };
 		000000000000000000000043 /* ../court-view.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "../court-view.js"; sourceTree = "<group>"; };
+		000000000000000000000045 /* ../sky-view.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "../sky-view.js"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -53,6 +55,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000043 /* ../court-view.js */,
+				000000000000000000000045 /* ../sky-view.js */,
 				000000000000000000000042 /* ../crosscourt.js */,
 				000000000000000000000036 /* ../audio.js */,
 				000000000000000000000035 /* Score.js */,
@@ -128,6 +131,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				000000000000000000000041 /* ../court-view.js in Resources */,
+				000000000000000000000044 /* ../sky-view.js in Resources */,
 				000000000000000000000040 /* ../crosscourt.js in Resources */,
 				000000000000000000000032 /* ../audio.js in Resources */,
 				000000000000000000000031 /* Score.js in Resources */,

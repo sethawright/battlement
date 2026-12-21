@@ -3,15 +3,22 @@ import {sound,unlockAudio,silence} from './audio.js'
 import {display} from './view.js'
 import {games} from './games.js'
 import {edges,neon} from './crosscourt.js'
+import {skyControls} from './sky-controls.js'
+import {skyCover} from './sky-view.js'
 import {courtControls} from './court-controls.js'
 import {courtArt,panorama} from './panorama.js'
 
 const $=id=>document.getElementById(id)
 panorama($('scene'))
 courtArt($('courtArt'))
+skyCover($('skyArt').getContext('2d'))
 let socket,session=JSON.parse(sessionStorage.room||'null'),state,ip,aim,drag
 const send=data=>{if(socket?.readyState===1)socket.send(JSON.stringify(data))}
-const court=courtControls(send)
+const arcade={crosscourt:courtControls(send),skytilt:skyControls(send)}
+function resetArcade(){
+  for(const mode of Object.values(arcade))mode.reset()
+  $('slider').hidden=$('flight').hidden=true
+}
 const params=new URLSearchParams(location.search)
 const code=params.get('room')
 if(code&&session?.code!==code)session=null
@@ -30,7 +37,7 @@ function connect(){
     if(session)send(session)
   }
   socket.onclose=()=>{
-    clearKeys();court.reset();silence()
+    clearKeys();resetArcade();silence()
     document.body.classList.add('offline')
     $('status').textContent='Reconnecting…'
     setTimeout(connect,900)
@@ -38,7 +45,7 @@ function connect(){
   socket.onmessage=e=>{
     const data=JSON.parse(e.data)
     if(data.error){
-      clearKeys();court.reset();silence()
+      clearKeys();resetArcade();silence()
       document.body.classList.remove('watching','playing','laptop')
       document.documentElement.classList.remove('in-game')
       $('options').hidden=true
@@ -62,10 +69,10 @@ function connect(){
       window.scrollTo(0,0)
     }
     $('options').hidden=false
-    const paddle=data.kind==='crosscourt'
+    const mode=arcade[data.kind]
     const title=games[data.kind]?.title||'Battlement'
     txt('brand',title.toUpperCase())
-    if(!data.game&&state?.game)court.reset()
+    if(!data.game&&state?.game)resetArcade()
     sound(data,state,clock,preparing)
     $('error').textContent=''
     $('home').hidden=true
@@ -76,7 +83,7 @@ function connect(){
     $('tv').hidden=!!me&&!laptop
     document.body.classList.toggle('laptop',!!laptop)
     document.body.classList.toggle('playing',!!me&&!!data.game)
-    if(paddle&&data.game)court.update(data,me,!me||laptop)
+    if(mode&&data.game)mode.update(data,me,!me||laptop)
     else {
       hide('slider',true)
       if(me)controller(data,me)
@@ -194,7 +201,7 @@ function controller(r,p){
     txt('message',config.title+' lobby')
     txt('brief',config.brief)
     roster(r,'crew',leader)
-    hide('settings',!leader);hide('siegeSettings',paddle);hide('bot',r.players.length>=config.seats)
+    hide('settings',!leader);hide('siegeSettings',!!arcade[r.kind]);hide('bot',r.players.length>=config.seats)
     $('durability').value=r.gunHP
     $('rounds').value=r.rounds;$('layout').value=r.delta?'delta':''
     txt('ready',p.ready?'Ready ✓ · Undo':'Ready')
@@ -447,7 +454,7 @@ window.addEventListener('keydown',e=>{
     }else if(phase==='results'&&k==='KeyL'&&state.me===state.leader&&!e.repeat)send({type:'lobby'})
     return
   }
-  if(state.kind==='crosscourt')return
+  if(arcade[state.kind])return
   if(board().out||!['choose','arm','repair','last','battle'].includes(phase)||(!directions[k]&&!['KeyR','Space'].includes(k)))return
   e.preventDefault()
   if(e.repeat)return
@@ -487,7 +494,7 @@ window.addEventListener('keyup',e=>{
 })
 window.addEventListener('blur',clearKeys)
 function screenView(r){
-  const g=r.game,paddle=r.kind==='crosscourt',config=games[r.kind]||games.battlement
+  const g=r.game,mode=arcade[r.kind],config=games[r.kind]||games.battlement
   txt('room','ROOM '+r.code)
   hide('lobby',g);hide('arena',!g)
   document.body.classList.toggle('watching',!!g)
@@ -500,10 +507,10 @@ function screenView(r){
     $('qr').src='/qr?link='+encodeURIComponent(url.href)
     txt('address',url.host)
     txt('stage',r.players.length+' / '+config.seats+' PLAYERS')
-    if(paddle){
-      txt('title','Crosscourt')
+    if(mode){
+      txt('title',config.title)
       roster(r,'roster')
-      txt('hint',config.brief+' Fill all four seats with players or bots.')
+      txt('hint',config.brief+' Invite players or add bots.')
       return
     }
     txt('title',r.rounds+' rounds · '+(r.players.length<3?'Banks':r.delta?'Three Rivers':'Twin Streams'))
@@ -511,13 +518,17 @@ function screenView(r){
     txt('hint',(r.gunHP?'Cannons break after '+r.gunHP+' hits.':'Indestructible cannons.')+' Join by phone or keyboard. The leader can add bots.')
     return
   }
-  hide('sea',paddle)
-  hide('courtScreen',!paddle)
-  hide('scores',paddle)
+  hide('sea',mode)
+  hide('courtScreen',!mode)
+  hide('scores',mode)
   const sweeping=g.phase==='tally'&&r.now<g.sweepStart+wipeMs
   const final=g.phase==='results'
   hide('replay',!final||r.me===null)
-  if(paddle){
+  if(r.kind==='skytilt'){
+    txt('phase','Skytilt')
+    txt('clock',final?'Final':'Bout '+g.round)
+    txt('tip',r.me===null?'Strike from above · First to five':'← → steer · Space flap · ↓ dive')
+  }else if(r.kind==='crosscourt'){
     txt('phase','Crosscourt')
     txt('clock',final?'Final':g.phase==='serve'?'Serve':'Rally '+g.rally)
     txt('tip',r.me===null?'Defend your edge · Three lives each':edges[r.me]+' paddle · '+(r.me<2?'← → or A / D':'↑ ↓ or W / S'))
@@ -527,7 +538,7 @@ function screenView(r){
     txt('tip',instructions[g.phase])
   }
   if(final){
-    const rank=paddle?{title:g.paddles[g.winner].name+' wins!'}:standings(g)
+    const rank=mode?{title:r.players.find(p=>p.id===g.winner).name+' wins!'}:standings(g)
     const captain=r.players.find(p=>p.id===r.leader)
     const waiting=r.players.filter(p=>!p.ready||!p.online)
     const action=resultAction(r)
@@ -541,7 +552,7 @@ function screenView(r){
       captain.name+' can start the rematch'
     txt('tip',rank.title+' · '+hint)
   }
-  if(paddle)return
+  if(mode)return
   if(sweeping)txt('tip','Clearing stray blocks…')
   if(g.phase==='tally'&&g.boards.some(b=>b.offer))txt('tip','Fort lost? Tap the pad or press Space to continue.')
   if(r.me!==null&&!final&&g.phase!=='tally'){

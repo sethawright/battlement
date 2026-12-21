@@ -3,9 +3,16 @@ import Foundation
 import CoreGraphics
 
 enum ArcadeGame: String, Decodable, CaseIterable {
-    case battlement, crosscourt
+    case battlement, crosscourt, skytilt
     var title: String { rawValue.capitalized }
-    var capacity: Int { self == .crosscourt ? 4 : 3 }
+    var capacity: Int {
+        switch self {
+        case .battlement: return 3
+        case .crosscourt: return 4
+        case .skytilt: return 2
+        }
+    }
+    var seats: String { self == .battlement ? "2–3 players" : "\(capacity) players" }
 }
 
 struct Snapshot: Decodable {
@@ -42,6 +49,11 @@ struct Snapshot: Decodable {
             let id, lives: Int
             let position: Double
         }
+        struct Rider: Decodable {
+            let id, score: Int
+            let x, y: Double
+        }
+        let riders: [Rider]?
         let paddles: [Paddle]?
         let rally: Int?
         let round, rounds: Int?
@@ -50,6 +62,9 @@ struct Snapshot: Decodable {
         let boards: [Board]?
 
         func heading(now: Double) -> String {
+            if phase == "launch" { return "Get ready" }
+            if phase == "flight" { return "Bout \(round ?? 1)" }
+            if phase == "point" { return "Point" }
             if phase == "rally" { return "Rally \(rally ?? 0)" }
             if phase == "serve" { return "Get ready" }
             if phase == "battle" && now < (fireAt ?? 0) { return "Take aim" }
@@ -59,7 +74,7 @@ struct Snapshot: Decodable {
                     "retry":"Rebuild again", "tally":"Tally", "results":"Final standings"][phase] ?? phase
         }
         func clock(now: Double) -> String {
-            guard phase != "results", phase != "rally", let end = until else { return "" }
+            guard !["results","rally","point","flight"].contains(phase), let end = until else { return "" }
             let deadline = phase == "battle" && now < (fireAt ?? 0) ? fireAt ?? end : end
             return "\(Int(ceil(max(0, deadline-now)/1000)))s"
         }

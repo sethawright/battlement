@@ -22,6 +22,11 @@
 <strong>Crosscourt</strong></span>
 <span class="cabinetInfo"><span>4 PLAYERS · PADDLE</span><span>Host game →</span></span>
 </button>
+<button class="cabinet" id="skyHost" data-game="skytilt">
+<span class="cover"><canvas id="skyArt" width="512" height="144" aria-hidden="true"></canvas>
+<strong>Skytilt</strong></span>
+<span class="cabinetInfo"><span>2 PLAYERS · DUEL</span><span>Host game →</span></span>
+</button>
 </div>
 </div>
 <article id="joinPanel"><h2 id="joinTitle">Join a room</h2>
@@ -57,6 +62,16 @@
 </div><button class="outline" id="bot">+ Add bot</button></div>
 <button class="outline" id="ready">Ready</button><button id="start">Start game</button>
 
+</div>
+<div id="flight" hidden>
+<div class="steer">
+<button aria-label="Fly left" data-flight="left">←</button>
+<button aria-label="Fly right" data-flight="right">→</button>
+</div>
+<div class="wings">
+<button data-flight="flap">Flap</button>
+<button data-flight="dive" class="outline">Dive</button>
+</div>
 </div>
 <div id="slider" hidden>
 <div id="rail"><div id="paddle"></div></div>
