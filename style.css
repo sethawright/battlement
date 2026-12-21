@@ -87,7 +87,6 @@ summary{cursor:pointer}
 .cards{grid-template-columns:1fr;gap:18px;margin-top:18px}
 header{font-size:20px}
 main{margin:14px auto}
-#scene{width:122%;margin-left:-11%}
 .watching #tv>.bar{float:none;margin:0 0 8px}
 .watching main{width:93%}
 #scores{font-size:16px}
@@ -162,7 +161,7 @@ main:has(#picker:not([hidden])){width:min(1280px,94%)}
 #skyHost strong{color:#fff9d8;text-shadow:0 .6cqw #ef9e48,0 1.3cqw #2a495f,0 1.9cqw #121b32,0 0 2cqw #0e2444}
 .cabinet{padding:6px;background:#111623;border:2px solid #858ca4;box-shadow:0 0 0 4px #10101c,0 8px #080b14;transition:transform .15s}
 .cabinet:is(:hover,:focus-visible){border-color:var(--gold);transform:translateY(-3px)}
-.cover{position:relative;display:grid;place-items:center;container-type:inline-size;overflow:hidden}
+.cover{position:relative;aspect-ratio:512/144;display:grid;place-items:center;container-type:inline-size;overflow:hidden}
 .cover canvas{width:100%;display:block;image-rendering:pixelated}
 .cover strong{position:absolute;font:15cqw/1 var(--display);color:#fff5ba;text-shadow:0 .6cqw #f48638,0 1.4cqw #983527,0 2cqw #160e22,0 0 2cqw #201531}
 #courtHost strong{font-style:italic;color:#ecfbff;text-shadow:0 .6cqw #3bcff1,0 1.4cqw #4946b6,0 2cqw #130e38,0 0 2cqw #101833}

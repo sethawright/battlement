@@ -13,6 +13,13 @@ private let teams: [Color] = [Color(red: 1,green: 0.47,blue: 0.38),
     }
 }
 
+// The tvOS plain style adds an outer focus plate. Keep focus inside the tile.
+private struct GameTileStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.75 : 1)
+    }
+}
+
 struct Display: View {
     @StateObject private var room = Room()
     @AppStorage("server") private var server = "SethMini.local:3211"
@@ -22,7 +29,10 @@ struct Display: View {
     @State private var entry = ""
     @State private var needsResume = false
     @State private var picking = true
+    @FocusState private var focusedGame: ArcadeGame?
     @State private var skyArt: CGImage?
+    private static let siegeArt = Bundle.main.url(forResource: "battlement", withExtension: "png")
+        .flatMap { UIImage(contentsOfFile: $0.path) }
     @State private var configuring = false
     @State private var editingServer = false
     @Environment(\.scenePhase) private var phase
@@ -97,19 +107,26 @@ struct Display: View {
                         room.connect(to: server, creating: game)
                     } label: {
                         VStack(spacing: 0) {
-                            if game == .skytilt { skyBanner }
-                            else if game == .crosscourt { courtBanner }
-                            else { banner }
+                            cover(game)
+                                .frame(width: 500, height: 500 * 144 / 512)
+                                .clipped()
                             HStack {
                                 Text(game.title).font(.headline.bold())
                                 Spacer()
                                 Text(game.seats).font(.callout)
-                            }.lineLimit(1).minimumScaleFactor(0.7).padding(22)
+                            }.lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 22)
+                                .frame(height: 88)
                         }
                         .frame(width: 500)
                         .background(Color(red: 0.12, green: 0.14, blue: 0.23))
                         .foregroundStyle(cream)
-                    }.buttonStyle(.card)
+                        .clipShape(RoundedRectangle(cornerRadius: 18))
+                        .overlay(RoundedRectangle(cornerRadius: 18)
+                            .strokeBorder(focusedGame == game ? gold : .clear, lineWidth: 6))
+                    }
+                    .buttonStyle(GameTileStyle())
+                    .focusEffectDisabled()
+                    .focused($focusedGame, equals: game)
                 }
             }
             Text("Select a game to create a room, then scan the QR code with your phones.").font(.callout)
@@ -160,9 +177,24 @@ struct Display: View {
         }.aspectRatio(1024.0/288.0, contentMode: .fit).frame(maxWidth: 1280)
     }
 
+    @ViewBuilder private func cover(_ game: ArcadeGame) -> some View {
+        switch game {
+        case .skytilt: skyBanner
+        case .crosscourt: courtBanner
+        case .battlement: banner
+        }
+    }
+
     private var banner: some View {
-        Image("battlement").resizable().interpolation(.none)
-            .aspectRatio(contentMode: .fit).frame(maxWidth: 1280, maxHeight: 320)
+        ZStack {
+            if let art = Self.siegeArt {
+                Image(uiImage: art).renderingMode(.original).resizable().interpolation(.none)
+            } else {
+                LinearGradient(colors: [.indigo, .orange], startPoint: .top, endPoint: .bottom)
+                Text("BATTLEMENT").font(.system(size: 60, weight: .black, design: .rounded))
+                    .foregroundStyle(cream).shadow(color: ink, radius: 2, y: 5)
+            }
+        }.aspectRatio(512.0/144, contentMode: .fit).frame(maxWidth: 1280)
     }
 
     private func configure() {
@@ -231,9 +263,7 @@ struct Display: View {
         let palette: [Color] = court ? [.pink,.cyan,gold,.mint] : teams
         let labels = court ? ["↓","↑","←","→"] : ["◆","▲","●"]
         return VStack(spacing: 32) {
-            if sky { skyBanner.frame(maxHeight: 250) }
-            else if court { courtBanner.frame(maxHeight: 250) }
-            else { banner }
+            cover(state.kind ?? .battlement).frame(maxHeight: 250)
             HStack(alignment: .center, spacing: 56) {
                 QR(link: "http://\(server)/?room=\(state.code)&game=\((state.kind ?? .battlement).rawValue)")
                 VStack(alignment: .leading, spacing: 12) {
