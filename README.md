@@ -1,3 +1,26 @@
+# Game Room
+
+Choose a game on a shared browser or [Apple TV](tvOS/README.md) to create a room.
+Scan its QR code or type the four-letter code on each controller. The first
+player can add bots. All human players select **Ready**, then the host starts.
+
+| Game | Seats | Goal |
+| --- | --- | --- |
+| Battlement | 2–3 | Defend your forts and outscore the other captains. |
+| Crosscourt | 4 | Keep the ball off your edge and be the last paddle standing. |
+
+## Crosscourt
+
+Fill all four edges with players or bots. Drag in the direction shown on your
+phone. On a keyboard use **← / →** or **A / D** for the top and bottom edges,
+**↑ / ↓** or **W / S** for the sides. Aim with the ends of your paddle. The
+ball speeds up with each return. A miss costs one of three lives. At zero
+lives your edge becomes a wall. Select **Rematch** to play again, or
+**Return to lobby** to change players. To change games, leave the room
+and choose another game on the shared screen.
+
+## Battlement
+
 <p align="center">
   <img src="assets/battlement.png" width="100%" alt="BATTLEMENT — 2–3 player siege. Two cannon towers face off across a sunset river.">
 </p>
@@ -41,13 +64,12 @@ npm ci
 npm start
 ```
 
-1. **Put it on the big screen.** Open the address printed in the terminal and click **Create room**. Mirror that tab to your TV with AirPlay or plug in an HDMI cable. A laptop screen works too.
+1. **Put it on the big screen.** Open the address printed in the terminal and select **Battlement** or **Crosscourt**. Mirror that tab to your TV with AirPlay or plug in an HDMI cable. A laptop screen works too.
 2. **Pass around the code.** Scan the QR code on each phone, or open the same address and enter the four-letter room code. Tap **Play** to join. Spectators can pick **Watch** anytime.
-3. **Pick a fight.** The first player chooses **3 or 7 rounds** and can fill empty seats with bots. Everyone taps **Ready**, then the first player taps **Start game**.
+3. **Pick a fight.** The first player can fill empty seats with bots and choose **3 or 7 rounds** in Battlement. Everyone taps **Ready**, then the first player taps **Start game**.
 
 **Just you and a laptop?** Open [localhost:3210](http://localhost:3210/),
-create a room, and click **Play on this laptop**. Leave **Show battlefield
-here** checked, add a bot, and hit **Ready** followed by **Start game**.
+create a room, and click **Play on this laptop**. Leave **Show game here** checked, fill the empty seats with bots, and hit **Ready** followed by **Start game**.
 
 If the QR code points to the wrong network, open the host’s Wi-Fi address
 with port `3210` in the TV browser before creating the room. A phone’s

@@ -12,11 +12,6 @@ header b{font-weight:400}
 .offline header{display:flex;background:#812733}
 .offline #status{color:white}
 main{width:min(1024px,93%);margin:clamp(14px,4vh,50px) auto}
-.hero{position:relative;isolation:isolate;container-type:inline-size}
-.hero:after{content:"";position:absolute;inset:0;box-shadow:var(--rim);pointer-events:none}
-#scene{width:100%;height:auto;image-rendering:pixelated;display:block}
-h1{position:absolute;inset:9% 0 auto;font:400 13cqw/1 var(--display);margin:0;letter-spacing:-.13cqw;color:#ffda57;background:linear-gradient(#fffed3 22%,#ffe058 46%,#ffb722 47%,#ec5514 80%);background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 .19cqw #fc8b23) drop-shadow(0 .45cqw #8f200c) drop-shadow(.27cqw .27cqw #140d17) drop-shadow(-.27cqw -.27cqw #140d17) drop-shadow(0 .5cqw #100c19)}
-.ribbon{position:absolute;top:62%;left:50%;transform:translateX(-50%);font:2.8cqw/1.25 var(--display);letter-spacing:.22cqw;padding:0 3cqw;background:#721d26;border-block:2px solid #f5b552;text-shadow:2px 2px #350916;clip-path:polygon(0 0,100% 0,95% 50%,100% 100%,0 100%,5% 50%)}
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:24px}
 article,#pad{--accent:#962733;--light:#e65842;--dark:#531825;--pad:clamp(22px,3vw,36px);background:linear-gradient(#202232,#10121e);padding:var(--pad);box-shadow:var(--rim);display:flex;flex-direction:column;min-width:0}
 article+article{--accent:#224b93;--light:#538ede;--dark:#102655}
@@ -38,7 +33,7 @@ button:active:enabled,#joinHere:active{transform:translateY(3px);box-shadow:none
 button:disabled{opacity:.48;cursor:default}
 :focus-visible{outline:3px solid #fff;outline-offset:3px}
 #code{text-transform:uppercase;letter-spacing:3px}
-#create,#joinHere{margin-top:auto}
+#joinHere{margin-top:auto}
 .mini{font-size:19px;width:auto;min-height:34px;padding:5px 12px}
 #room,#clock,#address{color:var(--gold)}
 #qr{width:min(30vh,85%);margin:12px auto 18px;image-rendering:pixelated}
@@ -90,13 +85,9 @@ summary{cursor:pointer}
 .watching #exit,.watching #options{display:inline-block;margin:6px}
 @media(max-width:700px){
 .cards{grid-template-columns:1fr;gap:18px;margin-top:18px}
-#home article+article{grid-row:1}
 header{font-size:20px}
 main{margin:14px auto}
-.hero{overflow:hidden}
 #scene{width:122%;margin-left:-11%}
-h1{font-size:15cqw}
-.ribbon{font-size:4cqw}
 .watching #tv>.bar{float:none;margin:0 0 8px}
 .watching main{width:93%}
 #scores{font-size:16px}
@@ -120,7 +111,7 @@ h1{font-size:15cqw}
 @media(min-width:701px) and (max-width:910px){
   article h2{font-size:29px}
 }
-#roster:empty:before{content:"Waiting for captains…";display:block;padding:22px 0;margin:10px 0 22px;font:26px var(--display);color:#b3b5c5;border-block:2px dashed var(--line)}
+#roster:empty:before{content:"Waiting for players…";display:block;padding:22px 0;margin:10px 0 22px;font:26px var(--display);color:#b3b5c5;border-block:2px dashed var(--line)}
 #arena>.bar{background:linear-gradient(#185032,#10351f);box-shadow:inset 0 0 0 2px #0c1510,0 2px #06080e}
 #clock{font-variant-numeric:tabular-nums}
 #sea{position:relative}
@@ -162,3 +153,43 @@ html.in-game body{position:fixed;inset:0;touch-action:none;padding:env(safe-area
   #cue{font-size:16px}
   .watching main{max-width:108dvh}
 }
+
+/* Host selection and direct room links */
+#picker h1{font:clamp(50px,7vw,80px)/.95 var(--display);text-transform:uppercase;margin:0;text-shadow:0 4px #813c39,0 7px #100f18}
+#picker p{max-width:none;margin:12px auto 28px}
+.cabinets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.cabinet{padding:6px;background:#111623;border:2px solid #858ca4;box-shadow:0 0 0 4px #10101c,0 8px #080b14;transition:transform .15s}
+.cabinet:is(:hover,:focus-visible){border-color:var(--gold);transform:translateY(-3px)}
+.cover{position:relative;display:grid;place-items:center;container-type:inline-size;overflow:hidden}
+.cover canvas{width:100%;display:block;image-rendering:pixelated}
+.cover strong{position:absolute;font:15cqw/1 var(--display);color:#fff5ba;text-shadow:0 .6cqw #f48638,0 1.4cqw #983527,0 2cqw #160e22,0 0 2cqw #201531}
+#courtHost strong{font-style:italic;color:#ecfbff;text-shadow:0 .6cqw #3bcff1,0 1.4cqw #4946b6,0 2cqw #130e38,0 0 2cqw #101833}
+.cabinetInfo{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:18px 12px 14px;font:clamp(18px,2.2vw,25px)/1 var(--display);letter-spacing:0;color:var(--paper)}
+.cabinetInfo span+span{color:var(--gold)}
+#joinPanel{max-width:700px;margin:38px auto 0;--pad:22px;--accent:#224b93;--light:#538ede;--dark:#102655}
+#joinPanel h2{font-size:32px}
+#joinPanel form{grid-template-columns:1fr 1.4fr 1.2fr}
+#joinPanel .row{gap:8px}
+#joinPanel button{font-size:22px;padding-inline:8px}
+#pickOther{margin:20px auto 0}
+#picker[hidden]+#joinPanel{max-width:450px}
+#picker[hidden]+#joinPanel form{grid-template-columns:1fr}
+@media(max-width:760px){
+  .cabinets,#joinPanel form{grid-template-columns:1fr}
+  .cabinets{max-width:490px;margin:auto;gap:18px}
+  .cabinetInfo{font-size:21px;padding:12px 8px}
+  #picker p{font-size:15px;margin:8px 0 16px}
+  #joinPanel{margin:24px auto}
+}
+#courtScreen{margin:12px auto 0;box-shadow:var(--rim)}
+#arenaCanvas{width:100%;display:block}
+#arena:has(#replay:not([hidden])) #courtScreen{max-width:max(54dvh,180dvh - 360px)}
+#slider{position:relative;flex:1;min-height:0;touch-action:none;background:#091127;border:3px solid var(--player);display:grid;place-items:center;overflow:hidden}
+#slider *{pointer-events:none}
+#rail{position:absolute;left:12%;width:76%;height:8px;top:50%;background:#374164}
+#paddle{position:absolute;left:var(--pos);top:50%;width:22%;height:24px;transform:translate(-50%,-50%);background:var(--player);box-shadow:0 0 22px var(--player)}
+.vertical #rail{width:8px;height:76%;top:12%;left:50%}
+.vertical #paddle{height:22%;width:24px;left:50%;top:var(--pos)}
+#slideHint{font:clamp(22px,4dvh,40px) var(--display);background:#091127dd;position:absolute;bottom:6%;padding:4px 12px}
+.vertical #slideHint{bottom:auto;left:4%;writing-mode:vertical-rl}
+.out #rail,.laptop #slider{display:none}

@@ -47,5 +47,6 @@ class Canvas {
 
 function render(surface, message) {
   const state = JSON.parse(message)
+  if(state.kind==="crosscourt")return paintCourt(new Canvas(surface),state)
   paint(new Canvas(surface), {...state, received:0, previous:null, localAim:null})
 }

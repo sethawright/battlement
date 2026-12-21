@@ -6,6 +6,8 @@ import Foundation
         let client = Room(resources: URL(fileURLWithPath: CommandLine.arguments[2]))
         defer { client.stop() }
         client.connect(to: host)
+        precondition(client.paused && client.snapshot == nil)
+        client.connect(to: host, creating: .battlement)
         func waitFor(_ test: () -> Bool) async throws {
             for _ in 0..<150 {
                 if test() { return }
@@ -34,7 +36,7 @@ import Foundation
         client.connect(to: host, joining: "XXXXXX")
         try await waitFor { client.paused && client.status.contains("Room not found") }
         precondition(client.lastRoom == code)
-        client.connect(to: host, fresh: true)
+        client.connect(to: host, creating: .battlement)
         try await waitFor { client.snapshot != nil && client.snapshot?.code != code }
         precondition(client.snapshot?.players.isEmpty == true)
         client.connect(to: host, joining: code)
@@ -46,8 +48,26 @@ import Foundation
         for tile in [196,197,198,199,200,201] {
             let start = Date()
             try await pad.send(.string(#"{"type":"aim","phase":"arm","round":1,"at":\#(tile)}"#))
-            try await waitFor { client.snapshot?.game?.boards.first?.at == tile }
+            try await waitFor { client.snapshot?.game?.boards?.first?.at == tile }
             print("Movement reached display", tile, Int(-start.timeIntervalSinceNow * 1000), "ms")
         }
+        client.leave()
+        client.connect(to: host, creating: .crosscourt)
+        try await waitFor { client.snapshot?.kind == .crosscourt }
+        let court = client.snapshot!.code
+        let slider = URLSession.shared.webSocketTask(with: Room.endpoint(host)!)
+        defer { slider.cancel(with: .goingAway, reason: nil) }
+        slider.resume()
+        try await slider.send(.string(#"{"type":"join","play":true,"code":"\#(court)"}"#))
+        for command in ["bot","bot","bot","ready","start"] {
+            try await slider.send(.string(#"{"type":"\#(command)"}"#))
+        }
+        try await waitFor { client.snapshot?.game?.paddles?.count == 4 && client.image != nil }
+        try await slider.send(.string(#"{"type":"paddle","position":0.8}"#))
+        try await waitFor { (client.snapshot?.game?.paddles?.first?.position ?? 0) > 175 }
+        try await waitFor { client.snapshot?.game?.phase == "rally" }
+        client.connect(to: host)
+        try await waitFor { client.snapshot?.code == court && client.snapshot?.kind == .crosscourt && client.image != nil }
+        print("Crosscourt with three bots: verified paddle movement, live rally, rendering and reconnection.")
     }
 }

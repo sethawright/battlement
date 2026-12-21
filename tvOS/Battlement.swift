@@ -20,6 +20,8 @@ struct Display: View {
     @AppStorage("music") private var music = true
     @AppStorage("effects") private var effects = true
     @State private var entry = ""
+    @State private var needsResume = false
+    @State private var picking = true
     @State private var configuring = false
     @State private var editingServer = false
     @Environment(\.scenePhase) private var phase
@@ -32,6 +34,8 @@ struct Display: View {
                 settings
             } else if configuring {
                 roomMenu
+            } else if picking {
+                gamePicker
             } else if !room.status.isEmpty {
                 VStack(spacing: 36) {
                     banner
@@ -52,10 +56,11 @@ struct Display: View {
         .preferredColorScheme(.dark)
         .onChange(of: phase, initial: true) { old, value in
             UIApplication.shared.isIdleTimerDisabled = value == .active
-            if value == .background { room.stop() }
+            if value == .background { room.stop(); needsResume = true }
             room.music = music
             room.effects = effects
-            if value == .active && !room.paused && (old != .inactive || room.address.isEmpty) {
+            if value == .active && !picking && !room.paused && (old != .inactive || room.snapshot == nil || needsResume) {
+                needsResume = false
                 room.connect(to: server)
             }
         }
@@ -68,6 +73,74 @@ struct Display: View {
         }
     }
 
+    private func chooseGame() {
+        configuring = false
+        room.leave()
+        picking = true
+    }
+
+    private var gamePicker: some View {
+        VStack(spacing: 48) {
+            Text("GAME ROOM").font(.headline).tracking(8).foregroundStyle(gold)
+            Text("Choose a game").font(.system(size: 78, weight: .bold, design: .rounded))
+            HStack(spacing: 56) {
+                ForEach(ArcadeGame.allCases, id: \.self) { game in
+                    Button {
+                        picking = false
+                        room.connect(to: server, creating: game)
+                    } label: {
+                        VStack(spacing: 0) {
+                            if game == .crosscourt { courtBanner }
+                            else { banner }
+                            HStack {
+                                Text(game.title).font(.title3.bold())
+                                Spacer()
+                                Text(game == .crosscourt ? "4 players" : "2–3 players").font(.callout)
+                            }.padding(30)
+                        }
+                        .frame(width: 730)
+                        .background(Color(red: 0.12, green: 0.14, blue: 0.23))
+                        .foregroundStyle(cream)
+                    }.buttonStyle(.card)
+                }
+            }
+            Text("Select a game to create a room, then scan the QR code with your phones.").font(.callout)
+            Button("Join a room or change settings", action: configure).font(.callout)
+        }
+    }
+
+    private var courtBanner: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.05, green: 0.07, blue: 0.20),
+                                    Color(red: 0.40, green: 0.16, blue: 0.52), ink],
+                           startPoint: .top, endPoint: .bottom)
+            Canvas { ctx, size in
+                let w = size.width, h = size.height
+                let sun = CGRect(x: (w-h*0.8)/2, y: h*0.08, width: h*0.8, height: h*0.8)
+                ctx.fill(Path(ellipseIn: sun), with: .linearGradient(Gradient(colors: [gold,.pink]),
+                         startPoint: CGPoint(x: 0,y: sun.minY), endPoint: CGPoint(x: 0,y: sun.maxY)))
+                for i in 0..<64 {
+                    let star = CGRect(x: CGFloat(i*31%97)/97*w,y: CGFloat(i*i%61)/100*h,width: 2,height: 2)
+                    ctx.fill(Path(star), with: .color(.white))
+                }
+                for i in -12...12 {
+                    var ray = Path()
+                    ray.move(to: CGPoint(x: w/2+CGFloat(i)*w/40,y: h*0.74))
+                    ray.addLine(to: CGPoint(x: w/2+CGFloat(i)*w/12,y: h))
+                    ctx.stroke(ray, with: .color(.indigo), lineWidth: 2)
+                }
+                for (frame,color) in [(CGRect(x: w*0.05,y: h*0.22,width: 12,height: h*0.4),gold),
+                                      (CGRect(x: w*0.93,y: h*0.38,width: 12,height: h*0.4),Color.mint),
+                                      (CGRect(x: w*0.66,y: h*0.09,width: w*0.14,height: 10),Color.cyan),
+                                      (CGRect(x: w*0.21,y: h*0.88,width: w*0.14,height: 10),Color.pink)] {
+                    ctx.fill(Path(frame), with: .color(color))
+                }
+            }
+            Text("CROSSCOURT").font(.system(size: 82,weight: .black,design: .rounded)).italic()
+                .foregroundStyle(.white).shadow(color:.blue,radius:0,y:5).shadow(color:ink,radius:4,y:7)
+        }.aspectRatio(1024.0/288.0, contentMode: .fit).frame(maxWidth: 1280)
+    }
+
     private var banner: some View {
         Image("battlement").resizable().interpolation(.none)
             .aspectRatio(contentMode: .fit).frame(maxWidth: 1280, maxHeight: 320)
@@ -78,9 +151,10 @@ struct Display: View {
         configuring = true
     }
 
-    private func watch(_ code: String? = nil) {
+    private func watch(_ code: String) {
         configuring = false
-        room.connect(to: server, fresh: code == nil, joining: code)
+        picking = false
+        room.connect(to: server, joining: code)
     }
 
     private var roomMenu: some View {
@@ -89,10 +163,8 @@ struct Display: View {
             Text("Switching the TV leaves phone players in their current room.").font(.callout)
             HStack(spacing: 36) {
                 Button("Back") { configuring = false }
-                Button("New room") { watch() }
-                if room.snapshot != nil {
-                    Button("Leave room") { room.leave() }
-                } else if let code = room.lastRoom {
+                if !picking { Button("Choose game", action: chooseGame) }
+                if room.snapshot == nil, let code = room.lastRoom {
                     Button("Rejoin " + code) { watch(code) }
                 }
             }
@@ -126,7 +198,7 @@ struct Display: View {
                     editingServer = false
                     server = draft.trimmingCharacters(in: .whitespacesAndNewlines)
                     configuring = false
-                    room.connect(to: server)
+                    if !picking { room.connect(to: server) }
                 }.disabled(Room.endpoint(draft) == nil)
             }
         }.frame(maxWidth: 920)
@@ -134,10 +206,14 @@ struct Display: View {
     }
 
     private func lobby(_ state: Snapshot) -> some View {
-        VStack(spacing: 38) {
-            banner
+        let court = state.kind == .crosscourt
+        let count = (state.kind ?? .battlement).capacity
+        let palette: [Color] = court ? [.pink,.cyan,gold,.mint] : teams
+        let labels = court ? ["↓","↑","←","→"] : ["◆","▲","●"]
+        return VStack(spacing: 32) {
+            if court { courtBanner.frame(maxHeight: 250) } else { banner }
             HStack(alignment: .center, spacing: 56) {
-                QR(link: "http://\(server)/?room=\(state.code)")
+                QR(link: "http://\(server)/?room=\(state.code)&game=\((state.kind ?? .battlement).rawValue)")
                 VStack(alignment: .leading, spacing: 12) {
                     Text("SCAN TO PLAY").tracking(3).font(.headline).foregroundStyle(gold)
                     Text(state.code).font(.system(size: 100, weight: .black, design: .monospaced)).tracking(8)
@@ -146,16 +222,16 @@ struct Display: View {
                 }
                 Divider().frame(height: 270)
                 VStack(alignment: .leading, spacing: 24) {
-                    Text("\(state.players.count) / 3 CAPTAINS   ·   \(state.rounds) ROUNDS")
+                    Text(court ? "\(state.players.count) / 4 PLAYERS   ·   3 LIVES" : "\(state.players.count) / 3 CAPTAINS   ·   \(state.rounds) ROUNDS")
                         .font(.headline).foregroundStyle(gold)
-                    ForEach(0..<3, id: \.self) { id in
+                    ForEach(0..<count, id: \.self) { id in
                         HStack {
-                            Text(["◆","▲","●"][id]).foregroundStyle(teams[id])
+                            Text(labels[id]).foregroundStyle(palette[id])
                             if let player = state.players.first(where: { $0.id == id }) {
                                 Text(player.name).bold().lineLimit(1)
                                 Spacer()
                                 Text(!player.online ? "Offline" : player.bot == true ? "Bot" :
-                                     player.ready ? "Ready" : "Joined").foregroundStyle(teams[id])
+                                     player.ready ? "Ready" : "Joined").foregroundStyle(palette[id])
                             } else {
                                 Text("Open seat").foregroundStyle(.secondary)
                             }
@@ -163,11 +239,11 @@ struct Display: View {
                     }
                 }.frame(width: 510)
             }.font(.system(size: 34, design: .rounded))
-            Text("The first captain can add bots. Everyone taps Ready, then the captain starts the game.")
+            Text(court ? "Fill four seats with players or bots. Everyone taps Ready, then the host starts the game." : "The first captain can add bots. Everyone taps Ready, then the captain starts the game.")
                 .font(.callout)
             HStack(spacing: 46) {
                 Button("Rooms & sound", action: configure)
-                Button("New room") { room.connect(to: server, fresh: true) }
+                Button("Choose game", action: chooseGame)
             }.font(.callout)
         }
     }
@@ -175,7 +251,11 @@ struct Display: View {
     private func battlefield(_ state: Snapshot, _ game: Snapshot.Game, _ image: CGImage) -> some View {
         VStack(spacing: 14) {
             HStack {
-                Text("ROUND \(game.round)/\(game.rounds)").foregroundStyle(gold)
+                if state.kind == .crosscourt {
+                    Text("CROSSCOURT").foregroundStyle(gold)
+                } else if let round = game.round, let rounds = game.rounds {
+                    Text("ROUND \(round)/\(rounds)").foregroundStyle(gold)
+                }
                 Spacer()
                 Text(game.heading(now: state.now).uppercased()).bold()
                 Spacer()
@@ -195,14 +275,16 @@ struct Display: View {
                     }
                 }.lineLimit(1).minimumScaleFactor(0.65)
             } else {
-                scores(game)
+                if state.kind == .crosscourt {
+                    Text("Defend your edge  ·  Three lives each  ·  Last paddle standing wins").font(.callout)
+                } else { scores(game) }
             }
         }.frame(maxWidth: 1536)
     }
 
     private func scores(_ game: Snapshot.Game) -> some View {
         HStack(spacing: 34) {
-            ForEach(game.boards) { board in
+            ForEach(game.boards ?? []) { board in
                 HStack(spacing: 12) {
                     Text(board.name).bold().lineLimit(1)
                     Text("\(board.score) pts").monospacedDigit()

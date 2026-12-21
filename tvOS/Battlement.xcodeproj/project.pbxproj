@@ -17,6 +17,8 @@
 		000000000000000000000030 /* Soundtrack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000034 /* Soundtrack.swift */; };
 		000000000000000000000031 /* Score.js in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000035 /* Score.js */; };
 		000000000000000000000032 /* ../audio.js in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000036 /* ../audio.js */; };
+		000000000000000000000040 /* ../crosscourt.js in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000042 /* ../crosscourt.js */; };
+		000000000000000000000041 /* ../court-view.js in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000043 /* ../court-view.js */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,6 +34,8 @@
 		000000000000000000000034 /* Soundtrack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Soundtrack.swift"; sourceTree = "<group>"; };
 		000000000000000000000035 /* Score.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "Score.js"; sourceTree = "<group>"; };
 		000000000000000000000036 /* ../audio.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "../audio.js"; sourceTree = "<group>"; };
+		000000000000000000000042 /* ../crosscourt.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "../crosscourt.js"; sourceTree = "<group>"; };
+		000000000000000000000043 /* ../court-view.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "../court-view.js"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -48,6 +52,8 @@
 		000000000000000000000002 = {
 			isa = PBXGroup;
 			children = (
+				000000000000000000000043 /* ../court-view.js */,
+				000000000000000000000042 /* ../crosscourt.js */,
 				000000000000000000000036 /* ../audio.js */,
 				000000000000000000000035 /* Score.js */,
 				000000000000000000000034 /* Soundtrack.swift */,
@@ -121,6 +127,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				000000000000000000000041 /* ../court-view.js in Resources */,
+				000000000000000000000040 /* ../crosscourt.js in Resources */,
 				000000000000000000000032 /* ../audio.js in Resources */,
 				000000000000000000000031 /* Score.js in Resources */,
 				000000000000000000000017 /* Canvas.js in Resources */,

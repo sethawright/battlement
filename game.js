@@ -1,17 +1,26 @@
 import {resultAction,rebuildMs,scoreFrame,wipeMs,phases,colors,symbols,key,xy,compare,owner} from './rules.js'
 import {sound,unlockAudio,silence} from './audio.js'
 import {display} from './view.js'
-const $=id=>document.getElementById(id)
+import {games} from './games.js'
+import {edges,neon} from './crosscourt.js'
+import {courtControls} from './court-controls.js'
+import {courtArt,panorama} from './panorama.js'
 
-import {panorama} from './panorama.js'
+const $=id=>document.getElementById(id)
 panorama($('scene'))
+courtArt($('courtArt'))
 let socket,session=JSON.parse(sessionStorage.room||'null'),state,ip,aim,drag
 const send=data=>{if(socket?.readyState===1)socket.send(JSON.stringify(data))}
-const code=new URLSearchParams(location.search).get('room')
+const court=courtControls(send)
+const params=new URLSearchParams(location.search)
+const code=params.get('room')
 if(code&&session?.code!==code)session=null
 if(code){
+  const kind=params.get('game')
+  if(Object.hasOwn(games,kind))$('joinTitle').textContent='Join '+games[kind].title
   $('code').value=code
-  $('home').querySelector('.hero').hidden=true
+  $('picker').hidden=true
+  $('pickOther').hidden=false
 }
 function connect(){
   socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host)
@@ -21,7 +30,7 @@ function connect(){
     if(session)send(session)
   }
   socket.onclose=()=>{
-    clearKeys();silence()
+    clearKeys();court.reset();silence()
     document.body.classList.add('offline')
     $('status').textContent='Reconnecting…'
     setTimeout(connect,900)
@@ -29,13 +38,14 @@ function connect(){
   socket.onmessage=e=>{
     const data=JSON.parse(e.data)
     if(data.error){
-      clearKeys();silence()
+      clearKeys();court.reset();silence()
       document.body.classList.remove('watching','playing','laptop')
       document.documentElement.classList.remove('in-game')
       $('options').hidden=true
       session=null;state=null
       sessionStorage.removeItem('room')
       $('error').textContent=data.error
+      txt('brand','✦ GAME ROOM')
       $('home').hidden=false
       $('tv').hidden=$('pad').hidden=$('exit').hidden=true
       return
@@ -52,6 +62,10 @@ function connect(){
       window.scrollTo(0,0)
     }
     $('options').hidden=false
+    const paddle=data.kind==='crosscourt'
+    const title=games[data.kind]?.title||'Battlement'
+    txt('brand',title.toUpperCase())
+    if(!data.game&&state?.game)court.reset()
     sound(data,state,clock,preparing)
     $('error').textContent=''
     $('home').hidden=true
@@ -61,19 +75,27 @@ function connect(){
     const laptop=me&&data.game&&$('keyboard').checked
     $('tv').hidden=!!me&&!laptop
     document.body.classList.toggle('laptop',!!laptop)
-    if(me)controller(data,me)
+    document.body.classList.toggle('playing',!!me&&!!data.game)
+    if(paddle&&data.game)court.update(data,me,!me||laptop)
+    else {
+      hide('slider',true)
+      if(me)controller(data,me)
+    }
     if(!me||laptop)screenView(data)
     else document.body.classList.remove('watching')
     state=data
   }
 }
 connect()
-function enter(type,play=false){
+function enter(type,play=false,kind){
   unlockAudio(play)
-  session={type,play,name:$('name').value,code:$('code').value.trim().toUpperCase()}
+  session={type,play,kind,name:$('name').value,code:$('code').value.trim().toUpperCase()}
   send(session)
 }
-$('create').onclick=()=>enter('create')
+for(const button of document.querySelectorAll('[data-game]')){
+  button.onclick=()=>enter('create',false,button.dataset.game)
+}
+$('pickOther').onclick=()=>location.assign('/')
 $('watch').onclick=()=>enter('join')
 document.querySelector('form').onsubmit=e=>{e.preventDefault();enter('join',true)}
 $('exit').onclick=()=>{
@@ -117,8 +139,9 @@ $('rounds').onchange=$('layout').onchange=$('durability').onchange=()=>send({typ
 function roster(r,id,edit=false){
   $(id).replaceChildren(...r.players.map(p=>{
     const el=document.createElement('div')
-    el.style.color=colors[p.id]
-    el.textContent=label(p)+(p.bot?' · BOT':'')+(!p.online?' · offline':p.ready?' ✓':' …')
+    const court=r.kind==='crosscourt'
+    el.style.color=(court?neon:colors)[p.id]
+    el.textContent=(court?edges[p.id]+' · '+p.name:label(p))+(p.bot?' · BOT':'')+(!p.online?' · offline':p.ready?' ✓':' …')
     if(edit&&p.bot){
       const remove=document.createElement('button')
       remove.className='mini outline'
@@ -151,6 +174,7 @@ function controller(r,p){
   const g=r.game,b=g?.boards.find(b=>b.id===p.id),phase=g?.phase
   const final=phase==='results',leader=p.id===r.leader
   const playing=!!g
+  const config=games[r.kind]||games.battlement, paddle=r.kind==='crosscourt'
   const stamp=g?g.round+phase:'lobby'
   if(aimPhase!==stamp){
     aimPhase=stamp;clearKeys()
@@ -159,23 +183,24 @@ function controller(r,p){
       aim=b.aim?{...b.aim}:{x,y}
     }
   }
-  $('pad').style.setProperty('--player',colors[p.id])
-  $('identity').style.color=colors[p.id]
-  txt('identity',r.code+' / '+label(p)+(g?' / '+scoreFrame(g,b,r.now).total+' pts · '+g.round+'/'+g.rounds:''))
+  const tint=(paddle?neon:colors)[p.id]
+  $('pad').style.setProperty('--player',tint)
+  $('identity').style.color=tint
+  txt('identity',r.code+' / '+(paddle?edges[p.id]+' · '+p.name:label(p))+(g?' / '+scoreFrame(g,b,r.now).total+' pts · '+g.round+'/'+g.rounds:''))
   hide('standby',playing)
   hide('controls',!playing)
   document.body.classList.toggle('playing',playing)
   if(!playing){
-    txt('message','Crew lobby')
-    txt('brief','Watch the TV. Blast enemy walls, then rebuild around at least one keep. Survive up to '+r.rounds+' rounds. Highest surviving score wins.')
+    txt('message',config.title+' lobby')
+    txt('brief',config.brief)
     roster(r,'crew',leader)
-    hide('settings',!leader);hide('bot',r.players.length===3)
+    hide('settings',!leader);hide('siegeSettings',paddle);hide('bot',r.players.length>=config.seats)
     $('durability').value=r.gunHP
     $('rounds').value=r.rounds;$('layout').value=r.delta?'delta':''
     txt('ready',p.ready?'Ready ✓ · Undo':'Ready')
     hide('start',!leader)
-    $('start').disabled=r.players.length<2||!r.players.every(q=>q.ready&&q.online)
-    txt('feedback',leader?(r.players.length<2?'Add a bot or invite another player.':'Everyone must be ready.'): 'Waiting for the room leader')
+    $('start').disabled=r.players.length<config.min||!r.players.every(q=>q.ready&&q.online)
+    txt('feedback',leader?(r.players.length<config.min?'Invite players or add bots to fill '+config.min+' seats.':'Everyone must be ready.'): 'Waiting for the room leader')
     return
   }
   const waiting=b.out||phase==='choose'&&b.locked||phase==='arm'&&!b.slots||
@@ -422,6 +447,7 @@ window.addEventListener('keydown',e=>{
     }else if(phase==='results'&&k==='KeyL'&&state.me===state.leader&&!e.repeat)send({type:'lobby'})
     return
   }
+  if(state.kind==='crosscourt')return
   if(board().out||!['choose','arm','repair','last','battle'].includes(phase)||(!directions[k]&&!['KeyR','Space'].includes(k)))return
   e.preventDefault()
   if(e.repeat)return
@@ -461,7 +487,7 @@ window.addEventListener('keyup',e=>{
 })
 window.addEventListener('blur',clearKeys)
 function screenView(r){
-  const g=r.game
+  const g=r.game,paddle=r.kind==='crosscourt',config=games[r.kind]||games.battlement
   txt('room','ROOM '+r.code)
   hide('lobby',g);hide('arena',!g)
   document.body.classList.toggle('watching',!!g)
@@ -469,23 +495,39 @@ function screenView(r){
     const url=new URL('/',location.href)
     if(ip&&['localhost','127.0.0.1'].includes(url.hostname))url.hostname=ip
     url.searchParams.set('room',r.code)
+    url.searchParams.set('game',r.kind||'battlement')
+    $('joinHere').href=url.pathname+url.search
     $('qr').src='/qr?link='+encodeURIComponent(url.href)
     txt('address',url.host)
-    txt('stage',r.players.length+' / 3 CAPTAINS')
+    txt('stage',r.players.length+' / '+config.seats+' PLAYERS')
+    if(paddle){
+      txt('title','Crosscourt')
+      roster(r,'roster')
+      txt('hint',config.brief+' Fill all four seats with players or bots.')
+      return
+    }
     txt('title',r.rounds+' rounds · '+(r.players.length<3?'Banks':r.delta?'Three Rivers':'Twin Streams'))
     roster(r,'roster')
     txt('hint',(r.gunHP?'Cannons break after '+r.gunHP+' hits.':'Indestructible cannons.')+' Join by phone or keyboard. The leader can add bots.')
-    $('joinHere').href=url.pathname+url.search
     return
   }
+  hide('sea',paddle)
+  hide('courtScreen',!paddle)
+  hide('scores',paddle)
   const sweeping=g.phase==='tally'&&r.now<g.sweepStart+wipeMs
   const final=g.phase==='results'
   hide('replay',!final||r.me===null)
-  txt('phase',g.round+' / '+g.rounds+'   ·   '+phaseTitle(r))
-  txt('clock',g.phase==='results'?'':clock(r)+'s')
-  txt('tip',instructions[g.phase])
+  if(paddle){
+    txt('phase','Crosscourt')
+    txt('clock',final?'Final':g.phase==='serve'?'Serve':'Rally '+g.rally)
+    txt('tip',r.me===null?'Defend your edge · Three lives each':edges[r.me]+' paddle · '+(r.me<2?'← → or A / D':'↑ ↓ or W / S'))
+  }else{
+    txt('phase',g.round+' / '+g.rounds+'   ·   '+phaseTitle(r))
+    txt('clock',g.phase==='results'?'':clock(r)+'s')
+    txt('tip',instructions[g.phase])
+  }
   if(final){
-    const rank=standings(g)
+    const rank=paddle?{title:g.paddles[g.winner].name+' wins!'}:standings(g)
     const captain=r.players.find(p=>p.id===r.leader)
     const waiting=r.players.filter(p=>!p.ready||!p.online)
     const action=resultAction(r)
@@ -499,6 +541,7 @@ function screenView(r){
       captain.name+' can start the rematch'
     txt('tip',rank.title+' · '+hint)
   }
+  if(paddle)return
   if(sweeping)txt('tip','Clearing stray blocks…')
   if(g.phase==='tally'&&g.boards.some(b=>b.offer))txt('tip','Fort lost? Tap the pad or press Space to continue.')
   if(r.me!==null&&!final&&g.phase!=='tally'){

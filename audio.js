@@ -184,6 +184,15 @@ export function sound(r,prev,clock,preparing){
   if(!ctx||!enabled.checked||ctx.state!=='running')return
   const g=r.game,old=prev?.game
   if(!g){pattern='';return}
+  if(r.kind==='crosscourt'){
+    if(g.event===old?.event||!g.sound)return
+    const t=ctx.currentTime
+    if(g.sound==='hit')note(effects,t,410+Math.min(16,g.rally)*35,.34,.12,'triangle',260)
+    if(g.sound==='miss')note(effects,t,228,.45,.52,'triangle',55)
+    if(g.sound==='serve')note(effects,t,650,.26,.18,'sine',920)
+    if(g.sound==='win')bugle([62,66,69,74])
+    return
+  }
   const t=ctx.currentTime,phase=g.phase,left=clock(r)
   const timing=['choose','arm','repair','last','battle'].includes(phase)
   const urgent=timing&&left<=5

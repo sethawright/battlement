@@ -30,6 +30,37 @@ test('only players can start and score, and a player can reclaim their seat', {t
     client.room=await client.wait(r=>r.code)
     return client
   }
+  await t.test('Crosscourt reserves four edges, rejects extra seats and routes input by socket',async()=>{
+    const tv=await connect({type:'create',kind:'crosscourt'})
+    const join={type:'join',code:tv.room.code,play:true}
+    assert.equal(tv.room.kind,'crosscourt')
+    const host=await connect(join)
+    const second=await connect(join)
+    const third=await connect(join)
+    for(const pad of [host,second,third])pad.send({type:'ready'})
+    await tv.wait(r=>r.players?.every(p=>p.ready))
+    host.send({type:'start'})
+    assert.equal((await tv.wait(r=>r.players)).game,null)
+    const fourth=await connect(join)
+    assert.deepEqual(fourth.room.players.map(p=>p.id),[0,1,2,3])
+    const extra=new WebSocket('ws://127.0.0.1:'+http.address().port)
+    t.after(()=>extra.close())
+    const rejected=await new Promise(resolve=>{
+      extra.on('message',raw=>{const m=JSON.parse(raw);if(m.error)resolve(m.error)})
+      extra.on('open',()=>extra.send(JSON.stringify(join)))
+    })
+    assert.match(rejected,/spots/)
+    fourth.send({type:'ready'})
+    await tv.wait(r=>r.players?.every(p=>p.ready))
+    host.send({type:'start'})
+    await tv.wait(r=>r.game?.phase==='serve')
+    fourth.send({type:'paddle',id:0,position:-1})
+    const moved=await tv.wait(r=>r.game?.paddles[3].position<0)
+    assert.equal(moved.game.paddles[0].position,0)
+    const resumed=await connect({...join,token:fourth.token})
+    assert.equal(resumed.room.me,3)
+    assert.equal(resumed.room.kind,'crosscourt')
+  })
   await t.test('blank names get unique defaults even when a player claimed one',async()=>{
     const host=await connect({type:'create'})
     const join={type:'join',code:host.room.code,play:true}

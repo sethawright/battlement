@@ -2,6 +2,12 @@ import Combine
 import Foundation
 import CoreGraphics
 
+enum ArcadeGame: String, Decodable, CaseIterable {
+    case battlement, crosscourt
+    var title: String { rawValue.capitalized }
+    var capacity: Int { self == .crosscourt ? 4 : 3 }
+}
+
 struct Snapshot: Decodable {
     struct Player: Decodable, Identifiable {
         let id: Int
@@ -32,12 +38,20 @@ struct Snapshot: Decodable {
             }
         }
         let phase: String
-        let round, rounds: Int
+        struct Paddle: Decodable {
+            let id, lives: Int
+            let position: Double
+        }
+        let paddles: [Paddle]?
+        let rally: Int?
+        let round, rounds: Int?
         let until: Double?
         let fireAt: Double?
-        let boards: [Board]
+        let boards: [Board]?
 
         func heading(now: Double) -> String {
+            if phase == "rally" { return "Rally \(rally ?? 0)" }
+            if phase == "serve" { return "Get ready" }
             if phase == "battle" && now < (fireAt ?? 0) { return "Take aim" }
             if phase == "battle" && round == rounds { return "Final battle" }
             return ["choose":"Choose a keep", "arm":"Place cannons", "battle":"Bombard",
@@ -45,12 +59,13 @@ struct Snapshot: Decodable {
                     "retry":"Rebuild again", "tally":"Tally", "results":"Final standings"][phase] ?? phase
         }
         func clock(now: Double) -> String {
-            guard phase != "results", let end = until else { return "" }
+            guard phase != "results", phase != "rally", let end = until else { return "" }
             let deadline = phase == "battle" && now < (fireAt ?? 0) ? fireAt ?? end : end
             return "\(Int(ceil(max(0, deadline-now)/1000)))s"
         }
     }
 
+    let kind: ArcadeGame?
     let code: String
     let now: Double
     let rounds: Int
@@ -79,9 +94,10 @@ struct Snapshot: Decodable {
     @Published private(set) var status = "Connecting…"
     @Published private(set) var address = ""
     @Published private(set) var lastRoom: String?
-    @Published private(set) var paused = false
+    @Published private(set) var paused = true
     var music = true
     var effects = true
+    private var selected: ArcadeGame?
     private var code: String?
     private var audio: GameAudio?
 
@@ -92,6 +108,7 @@ struct Snapshot: Decodable {
     }
 
     func leave() {
+        selected = nil
         stop()
         paused = true
         snapshot = nil
@@ -126,12 +143,14 @@ struct Snapshot: Decodable {
         connection = nil
     }
 
-    func connect(to host: String, fresh: Bool = false, joining: String? = nil) {
+    func connect(to host: String, creating: ArcadeGame? = nil, joining: String? = nil) {
         stop()
         paused = false
         if address != host { lastRoom = nil }
-        if fresh || address != host { code = nil }
+        if let creating { selected = creating; code = nil }
+        if address != host { code = nil }
         if let joining { code = joining }
+        guard code != nil || selected != nil else { leave(); return }
         address = host
         status = "Connecting…"
         snapshot = nil
@@ -168,7 +187,10 @@ struct Snapshot: Decodable {
     }
 
     private func watch(_ socket: URLSessionWebSocketTask, _ renderer: Renderer) async throws {
-        let request = code.map { ["type":"join", "code":$0] } ?? ["type":"create"]
+        let request: [String:String]
+        if let code { request = ["type":"join", "code":code] }
+        else if let selected { request = ["type":"create", "kind":selected.rawValue] }
+        else { return }
         let payload = try JSONEncoder().encode(request)
         try await socket.send(.string(String(decoding: payload, as: UTF8.self)))
         while !Task.isCancelled {
@@ -191,6 +213,7 @@ struct Snapshot: Decodable {
             let next = frame.game == nil ? nil : try await renderer.image(text)
             try Task.checkCancellation()
             audio?.submit(frame.game == nil ? nil : text, music: music, effects: effects)
+            selected = frame.kind ?? .battlement
             lastRoom = frame.code
             code = frame.code
             image = next

@@ -124,14 +124,28 @@ actor Renderer {
         let context = JSContext()!
         let make: @convention(block) (Int32,Int32) -> Surface = { Surface($0,$1) }
         context.setObject(make, forKeyedSubscript: "makeSurface" as NSString)
-        // Load the two ES modules as scripts in separate scopes. The TV
-        // supplies a canvas directly, bypassing the browser's Phaser setup.
-        let rules = try source("rules.js").replacingOccurrences(of: "export ", with: "")
-        let view = try source("view.js").components(separatedBy: "\n")
-            .filter { !$0.hasPrefix("import ") }.joined(separator: "\n")
-            .replacingOccurrences(of: "export ", with: "")
+        // Use only bundled modules. Each painter gets its own lexical scope.
+        func module(_ name: String) throws -> String {
+            try source(name).components(separatedBy: "\n")
+                .filter { !$0.hasPrefix("import ") }.joined(separator: "\n")
+                .replacingOccurrences(of: "export ", with: "")
+        }
+        let rules = try module("rules.js")
+        let view = try module("view.js")
+        let court = try module("crosscourt.js") + "\n" + module("court-view.js")
         let adapter = try source("Canvas.js")
-        let program = "\(rules)\n;(() => {\n\(view)\n\(adapter)\nreturn render\n})()"
+        let program = """
+        \(rules)
+        ;(() => {
+          const paintCourt = (() => {
+            \(court)
+            return paintCourt
+          })()
+          \(view)
+          \(adapter)
+          return render
+        })()
+        """
         guard let render = context.evaluateScript(program), context.exception == nil else {
             throw DisplayError.message(context.exception?.toString() ?? "Could not load the battlefield.")
         }

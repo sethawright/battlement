@@ -96,3 +96,30 @@ export function panorama(canvas){
     c.restore()
   }
 }
+
+// Sunset grid printed on the Crosscourt cabinet.
+export function courtArt(canvas){
+  const c=canvas.getContext('2d')
+  const box=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
+  const sky=c.createLinearGradient(0,0,0,144)
+  sky.addColorStop(0,'#101333')
+  sky.addColorStop(.66,'#682d86')
+  sky.addColorStop(1,'#101335')
+  box(0,0,512,144,sky)
+  for(let i=0;i<112;i++)box(i*211%512,i*i*31%91,1,1,'#aaaaff')
+  for(let y=-53;y<38;y++){
+    const w=Math.floor(Math.sqrt(53**2-y*y))
+    if(y<0||y%7<4)box(256-w,63+y,2*w,1,y<0?'#ffbd64':'#fb5893')
+  }
+  box(0,100,512,44,'#131b40')
+  for(let i=-18;i<=18;i++){
+    for(let y=0;y<44;y++)box(256+Math.round(i*(15+y*.8)),100+y,1,1,'#413678')
+  }
+  for(const y of [100,104,111,123,141])box(0,y,512,1,'#644899')
+  for(const [x,y,w,h,col] of [[30,28,8,51,'#ffcf58'],[476,62,8,51,'#50efaf'],[344,14,64,7,'#55dfff'],[100,122,64,7,'#ff707f']]){
+    box(x-3,y-3,w+6,h+6,'#0c122a')
+    box(x,y,w,h,col)
+    box(x,y,w,2,'#fff')
+  }
+  for(let i=5;i>=0;i--)box(413+i*9,39+i*6,11-i,11-i,i?'#8cc5ff':'#fff')
+}

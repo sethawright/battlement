@@ -1,3 +1,5 @@
+import {games} from './games.js'
+import {startCourt,movePaddle,tickCourt} from './crosscourt.js'
 import {defaultGunHP,gunOptions} from './rules.js'
 import {start,tick,action} from './match.js'
 import {playBot} from './bots.js'
@@ -9,7 +11,7 @@ import {WebSocketServer} from 'ws'
 import QRCode from 'qrcode'
 
 const rooms = new Map()
-const files = new Map(['index.html','panorama.js','audio.js','game.js','style.css','view.js','rules.js'].map(f =>
+const files = new Map(['games.js','crosscourt.js','court-view.js','court-controls.js','index.html','panorama.js','audio.js','game.js','style.css','view.js','rules.js'].map(f =>
   ['/'+f, [readFileSync(f), f.endsWith('js')?'application/javascript':f.endsWith('css')?'text/css':'text/html']]))
 files.set('/jersey.woff2',[readFileSync('node_modules/@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2'),'font/woff2'])
 files.set('/phaser.js',[readFileSync('node_modules/phaser/dist/phaser.min.js'),'application/javascript'])
@@ -31,11 +33,11 @@ const http = createServer(async (req,res)=>{
   res.writeHead(404).end()
 })
 const wss = new WebSocketServer({server:http,maxPayload:1024})
-function create(){
+function create(kind='battlement'){
   const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ'
   let code
   do {code=Array.from({length:4},()=>alphabet[randomInt(alphabet.length)]).join('')} while(rooms.has(code))
-  const room={code,players:[],clients:new Set(),game:null,gunHP:defaultGunHP,rounds:7,delta:true}
+  const room={code,kind,players:[],clients:new Set(),game:null,gunHP:defaultGunHP,rounds:7,delta:true}
   rooms.set(code,room)
   return room
 }
@@ -48,18 +50,21 @@ const active=r=>r.game&&r.game.phase!=='results'
 function broadcast(r){
   const players=r.players.map(({id,name,ready,bot,socket})=>({id,name,ready,bot,online:bot||!!socket}))
   const {bag,...game}=r.game||{}
-  const data={code:r.code,players,leader:leader(r)?.id,gunHP:r.gunHP,rounds:r.rounds,delta:r.delta,
+  const data={code:r.code,kind:r.kind,players,leader:leader(r)?.id,gunHP:r.gunHP,rounds:r.rounds,delta:r.delta,
     game:r.game?game:null,now:Date.now()}
   for(const ws of r.clients)send(ws,{...data,me:ws.player?.id??null})
 }
 function seat(r,name,bot=false){
-  const id=[0,1,2].find(n=>!r.players.some(p=>p.id===n))
+  const id=Array.from({length:games[r.kind].seats},(_,i)=>i).find(n=>!r.players.some(p=>p.id===n))
   const p={id,name,bot,ready:bot,token:randomUUID()}
   r.players.push(p)
   return p
 }
 function input(r,p,m,now){
+  const game=games[r.kind]
+  const court=r.kind==='crosscourt'
   if(active(r)){
+    if(court)return movePaddle(r.game,p.id,m)
     tick(r.game,now)
     if(!active(r))return broadcast(r)
     action(r.game,r.game.boards.find(b=>b.id===p.id),m,now)
@@ -67,13 +72,13 @@ function input(r,p,m,now){
   }
   if(m.type==='ready')p.ready=!p.ready
   if(p===leader(r)){
-    if(m.type==='settings'&&!r.game){
+    if(!court&&m.type==='settings'&&!r.game){
       r.rounds=m.rounds===3?3:7
       r.delta=!!m.delta
       if(gunOptions.includes(m.gunHP))r.gunHP=m.gunHP
     }
-    if(m.type==='bot'&&!r.game&&r.players.length<3){
-      const name=['Scout','Rook','Finch','Piper'].find(n=>!r.players.some(q=>q.name.toLowerCase()===n.toLowerCase()))
+    if(m.type==='bot'&&!r.game&&r.players.length<game.seats){
+      const name=['Scout','Rook','Finch','Piper','Dash'].find(n=>!r.players.some(q=>q.name.toLowerCase()===n.toLowerCase()))
       seat(r,name,true)
     }
     if(m.type==='remove'&&!r.game)r.players=r.players.filter(q=>!q.bot||q.id!==m.id)
@@ -82,9 +87,9 @@ function input(r,p,m,now){
       r.players=r.players.filter(online)
       r.players.forEach(q=>q.ready=q.bot)
     }
-    if(m.type==='start'&&r.players.length>=2&&r.players.every(q=>online(q)&&q.ready)){
-      if(r.game)r.players.push(r.players.shift())
-      r.game=start(r.players,r.rounds,r.delta,now,r.game?.winners??[],r.gunHP)
+    if(m.type==='start'&&r.players.length>=game.min&&r.players.every(q=>online(q)&&q.ready)){
+      if(!court&&r.game)r.players.push(r.players.shift())
+      r.game=court?startCourt(r.players,now):start(r.players,r.rounds,r.delta,now,r.game?.winners??[],r.gunHP)
       r.players.forEach(q=>q.ready=q.bot)
     }
   }
@@ -116,16 +121,17 @@ wss.on('connection',(ws,req)=>{
     const now=Date.now()
     if(!ws.room){
       if(!['create','join'].includes(m.type))return
-      const r=m.type==='create'?create():rooms.get(m.code)
+      if(m.type==='create'&&m.kind!==undefined&&(typeof m.kind!=='string'||!Object.hasOwn(games,m.kind)))return error('Choose an available game.')
+      const r=m.type==='create'?create(m.kind):rooms.get(m.code)
       if(!r)return error('Room not found. Check the four letters.')
       if(m.type==='join' && m.play){
         let p=r.players.find(p=>p.token===m.token)
         if(!p){
           if(r.game)return error('Game in progress. Watch now or join in the lobby.')
-          if(r.players.length>=3)return error('All three spots are taken. You can still watch.')
+          if(r.players.length>=games[r.kind].seats)return error('All spots are taken. You can still watch.')
           const taken=name=>r.players.some(p=>p.name.toLowerCase()===name.toLowerCase())
           const name=String(m.name||'').trim().slice(0,14)||
-            ['Player 1','Player 2','Player 3'].find(n=>!taken(n))
+            ['Player 1','Player 2','Player 3','Player 4'].find(n=>!taken(n))
           if(taken(name))return error('That name is taken.')
           p=seat(r,name)
         }
@@ -158,6 +164,7 @@ setInterval(()=>{
     if(!r.clients.size&&now-r.empty>300000){rooms.delete(r.code);continue}
     const count=r.players.length
     if(!r.game)r.players=r.players.filter(p=>online(p)||now-p.away<20000)
+    if(active(r)&&r.kind==='crosscourt')continue
     if(active(r)){
       tick(r.game,now)
       if(now>=(r.botTime||0)){
@@ -168,6 +175,15 @@ setInterval(()=>{
     }else if(r.players.length!==count)broadcast(r)
   }
 },50).unref()
+// The paddle game benefits from a higher refresh rate than the siege.
+setInterval(()=>{
+  const now=Date.now()
+  for(const r of rooms.values()){
+    if(r.kind!=='crosscourt'||!active(r))continue
+    tickCourt(r.game,now)
+    if(r.clients.size)broadcast(r)
+  }
+},1000/60).unref()
 setInterval(()=>{
   for(const ws of wss.clients){
     if(!ws.alive)ws.terminate()
