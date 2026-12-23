@@ -1,8 +1,9 @@
 export const game={
-  soon:true, // Remove this line when the game is playable.
   title:'Tank Artillery', category:'action', players:'2–6 players', tag:'ARTILLERY',
   min:2, seats:6, bots:true,
-  brief:'Take turns to aim, set your power and read the wind. Last tank rolling wins.',
-  tip:'Aim on your phone  ·  Watch the wind  ·  Last tank rolling wins',
-  options:[]
+  brief:'Drag to aim and set power. Watch the wind, then hold to fire. Last tank rolling wins.',
+  tip:'Drag to aim  ·  Hold to fire  ·  Last tank rolling wins',
+  options:[{id:'rounds',label:'Match',value:1,choices:[[1,'Single round'],[3,'Best of three']]}]
 }
+
+export const weapons=['Shell','Jumbo','Scatter','Skip','Drill']
