@@ -1,0 +1,17 @@
+/* Cards wrap into centered rows. Container units also work in a laptop sidebar. */
+.handPad{container-type:size;display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;gap:14px 3px;touch-action:none}
+.handPad .playCard{--cols:var(--tall-cols);--rows:var(--tall-rows)}
+@container (min-aspect-ratio: 6/5){
+  .handPad .playCard{--cols:var(--wide-cols);--rows:var(--wide-rows)}
+}
+#table .handPad .playCard{
+  --card:min(112px,100cqw / var(--cols) - 3px,(100cqh / var(--rows) - 15px) / 1.42);
+  font-size:clamp(16px,calc(var(--card)*.39),30px);
+  transition:translate .12s,opacity .12s;translate:0 calc(0px - var(--drag,0px) - var(--raised,0px));
+}
+.handPad .cardCorner{width:100%;top:50%;transform:translateY(-50%);left:0;line-height:1.08}
+.handPad .cardBottom,.handPad .cardCenter{display:none}
+.handPad .playCard.dim{opacity:.43}
+.handPad .playCard[aria-pressed=true]{--raised:7px;outline:3px solid var(--lift,#ffce68)}
+.handPad .playCard.marked:after{content:'';position:absolute;top:5%;left:81%;width:12%;aspect-ratio:1;background:var(--mark,#178675);border-radius:50%}
+.handPad .playCard:enabled:active{--raised:5px}

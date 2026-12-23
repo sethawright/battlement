@@ -1,0 +1,23 @@
+@import "/kit/hand-pad.css";
+.pad-hearts{display:flex;flex-direction:column;align-items:stretch;padding:10px;gap:6px;background:radial-gradient(ellipse at 50% 45%,#265458,#102531 80%);text-align:center;color:#fff4dd;font:600 16px/1.2 system-ui}
+.pad-hearts header{display:grid;justify-content:center;gap:5px;background:none;padding:4px;border:0;font:inherit;letter-spacing:0;color:#fff4dd}
+.pad-hearts small{color:#ffce84;white-space:pre;margin:0;font:800 13px/1.2 system-ui;letter-spacing:.06em}
+.pad-hearts strong{font:bold clamp(21px,3.6dvh,32px)/1.1 Georgia,serif;overflow-wrap:anywhere}
+.pad-hearts header span{color:#cde9df;font-size:15px}
+.pad-hearts section{flex:1;min-height:0}
+.pad-hearts .pass{box-shadow:0 3px #b27b3f;margin-bottom:4px;background:#ffd389;color:#242032;border-radius:18px;font:800 19px/1.15 system-ui;padding:12px 4px;text-transform:none;letter-spacing:0;min-height:50px}
+.pad-hearts .pass:disabled{color:#d6eee2;background:#19323b;opacity:1}
+.pad-hearts article{display:grid;flex:1;align-content:center;gap:5px;background:none;border:0;box-shadow:none;padding:0;margin:0;min-height:0}
+.pad-hearts article div{display:flex;justify-content:space-between;border-bottom:1px solid #ffffff33;padding:4px}
+.pad-hearts article b{color:#ffdc90}
+@media(max-height:460px){
+  .pad-hearts{padding:4px 10px;display:grid;grid-template-rows:auto 1fr;grid-template-columns:1fr auto;gap:3px}
+  .pad-hearts header{grid-column:1/-1;gap:2px}
+  .pad-hearts .pass{align-self:center;width:155px}
+  .pad-hearts article{grid-column:1/-1;grid-template-columns:1fr 1fr;gap:6px 18px}
+}
+.pad-hearts.final header strong{display:none}
+@media(max-height:460px){
+  .pad-hearts.final header{display:none}
+  .pad-hearts.final article{grid-row:1/-1}
+}
