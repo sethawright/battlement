@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {startChess,chessInput} from './chess-game.js'
+import {startChess,chessInput,chooseChessMove} from './chess-game.js'
 
 const players=[{id:0},{id:1}]
 function play(sequence){
@@ -36,4 +36,20 @@ test('castling, en passant and underpromotion update the shared board',()=>{
   assert.equal(g.moves.filter(m=>m.startsWith('b7a8')).length,4)
   assert.ok(chessInput(g,0,{type:'move',move:'b7a8n'}))
   assert.equal(g.pieces.a8,'wn')
+})
+test('the bot finds mate and leaves the live position alone until its turn is applied',async()=>{
+  const g=play('f2f3 e7e5 g2g4')
+  const before=JSON.stringify(g)
+  const move=await chooseChessMove(g)
+  assert.equal(move,'d8h4')
+  assert.equal(JSON.stringify(g),before)
+  assert.ok(chessInput(g,1,{type:'move',move}))
+  assert.equal(g.winner,1)
+})
+test('the bot can open as White and cannot play after resignation',async()=>{
+  const g=startChess(players,0)
+  const move=await chooseChessMove(g)
+  assert.ok(g.moves.includes(move))
+  assert.ok(chessInput(g,0,{type:'resign'}))
+  assert.equal(chessInput(g,1,{type:'move',move}),false)
 })

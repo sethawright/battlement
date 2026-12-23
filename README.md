@@ -2,25 +2,25 @@
 
 Choose a game on a shared browser or [Apple TV](tvOS/README.md) to create a room.
 Scan its QR code or type the four-letter code on each controller. The first
-player can add bots in games other than Chess. All human players select **Ready**, then the host starts.
+player can add bots. All human players select **Ready**, then the host starts.
 
 | Game | Seats | Goal |
 | --- | --- | --- |
 | Battlement | 2–3 | Defend your forts and outscore the other captains. |
 | Crosscourt | 4 | Keep the ball off your edge and be the last paddle standing. |
 | Skytilt | 2 | Meet your rival in midair and score from above. |
-| Chess | 2 | Checkmate the opposing king. |
+| Chess | 1–2 | Checkmate the opposing king. |
 
 ## Chess
 
-Join with two phones and tap **Ready** on both. The host taps **Start game**.
+Join with one phone and tap **+ Add bot** or invite a second player. Each human taps **Ready**. The host taps **Start game**.
 White moves first. Tap a piece, then a marked square. Tap the king and its
 destination to castle. When a pawn reaches the far rank, choose its promotion.
 The TV keeps White at the bottom and each phone faces its own side.
 
 Games are untimed. Stalemate, insufficient material, threefold repetition and
-the 50-move rule end the game in a draw. To swap colors, both players tap
-**Ready** after the game and the host selects **Rematch**.
+the 50-move rule end the game in a draw. To swap colors, select **Rematch** after a solo game. With two humans, both tap
+**Ready** first and the host selects **Rematch**.
 
 ## Skytilt
 

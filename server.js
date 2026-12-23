@@ -1,4 +1,4 @@
-import {startChess,chessInput} from './chess-game.js'
+import {startChess,chessInput,chooseChessMove} from './chess-game.js'
 import {startSky,fly,tickSky} from './skytilt.js'
 import {games} from './games.js'
 import {startCourt,movePaddle,tickCourt} from './crosscourt.js'
@@ -66,12 +66,25 @@ function seat(r,name,bot=false){
   r.players.push(p)
   return p
 }
+function scheduleChessBot(r){
+  const g=r.game
+  if(!active(r)||!r.players.some(p=>p.bot&&p.id===g.turn))return
+  const id=g.turn
+  setTimeout(async()=>{
+    if(r.game!==g||!active(r))return
+    const move=await chooseChessMove(g)
+    if(r.game===g&&chessInput(g,id,{type:'move',move}))broadcast(r)
+  },650).unref()
+}
 function input(r,p,m,now){
   const game=games[r.kind]
   const realtime=realTime[r.kind]
   if(active(r)){
     if(r.kind==='chess'){
-      if(chessInput(r.game,p.id,m))broadcast(r)
+      if(chessInput(r.game,p.id,m)){
+        broadcast(r)
+        scheduleChessBot(r)
+      }
       return
     }
     if(realtime)return realtime.input(r.game,p.id,m,now)
@@ -87,7 +100,7 @@ function input(r,p,m,now){
       r.delta=!!m.delta
       if(gunOptions.includes(m.gunHP))r.gunHP=m.gunHP
     }
-    if(r.kind!=='chess'&&m.type==='bot'&&!r.game&&r.players.length<game.seats){
+    if(m.type==='bot'&&!r.game&&r.players.length<game.seats){
       const name=['Scout','Rook','Finch','Piper','Dash'].find(n=>!r.players.some(q=>q.name.toLowerCase()===n.toLowerCase()))
       seat(r,name,true)
     }
@@ -101,6 +114,7 @@ function input(r,p,m,now){
       if(r.kind==='battlement'&&r.game)r.players.push(r.players.shift())
       r.game=r.kind==='chess'?startChess(r.players,r.game?.white):realtime?realtime.start(r.players,now):start(r.players,r.rounds,r.delta,now,r.game?.winners??[],r.gunHP)
       r.players.forEach(q=>q.ready=q.bot)
+      if(r.kind==='chess')scheduleChessBot(r)
     }
   }
   broadcast(r)

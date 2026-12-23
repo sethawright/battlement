@@ -12,7 +12,7 @@ enum ArcadeGame: String, Decodable, CaseIterable {
         case .skytilt, .chess: return 2
         }
     }
-    var seats: String { self == .battlement ? "2–3 players" : "\(capacity) players" }
+    var seats: String { self == .chess ? "1–2 players" : self == .battlement ? "2–3 players" : "\(capacity) players" }
 }
 
 struct Snapshot: Decodable {

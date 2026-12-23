@@ -302,7 +302,7 @@ struct Display: View {
                     }
                 }.frame(width: 510)
             }.font(.system(size: 34, design: .rounded))
-            Text(chess ? "Join on two phones. Both players tap Ready, then the host starts." : sky ? "Invite a rival or add a bot. Both riders ready up, then the host starts." : court ? "Fill four seats with players or bots. Everyone taps Ready, then the host starts the game." : "The first captain can add bots. Everyone taps Ready, then the captain starts the game.")
+            Text(chess ? "Invite a friend or tap Add bot on your phone. Tap Ready, then start the game." : sky ? "Invite a rival or add a bot. Both riders ready up, then the host starts." : court ? "Fill four seats with players or bots. Everyone taps Ready, then the host starts the game." : "The first captain can add bots. Everyone taps Ready, then the captain starts the game.")
                 .font(.callout)
             HStack(spacing: 46) {
                 Button("Rooms & sound", action: configure)

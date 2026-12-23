@@ -1,3 +1,4 @@
+import {setImmediate as yieldTurn} from 'node:timers/promises'
 import {Chess} from 'chess.js'
 
 // Keep move history (including repetition and castling rights) off the wire.
@@ -41,4 +42,34 @@ export function chessInput(g,id,m){
   g.last={from,to,san}
   refresh(g)
   return true
+}
+
+const value={p:100,n:320,b:330,r:500,q:900}
+function gain(move){
+  if(move.san.endsWith('#'))return 100000
+  return (value[move.captured]||0)+(move.promotion?value[move.promotion]-value.p:0)
+}
+
+// Consider the opponent's best immediate reply. Work on a copy so a
+// reconnect or resignation during the search always sees the real position.
+export async function chooseChessMove(g){
+  const board=new Chess(engines.get(g).fen())
+  let best=-Infinity,choice
+  for(const move of board.moves({verbose:true})){
+    if(move.san.endsWith('#'))return move.lan
+    board.move(move)
+    const replies=board.moves({verbose:true})
+    let score=gain(move)-Math.max(0,...replies.map(gain))
+    if(move.isKingsideCastle()||move.isQueensideCastle())score+=50
+    if(move.san.endsWith('+'))score+=12
+    if(/^[c-f][3456]$/.test(move.to))score+=18
+    if('nb'.includes(move.piece)&&'18'.includes(move.from[1]))score+=15
+    if(!replies.length||board.isInsufficientMaterial())score=-10
+    score+=Math.random()*12
+    if(score>best){best=score;choice=move.lan}
+    board.undo()
+    // Keep other rooms responsive while evaluating a crowded board.
+    await yieldTurn()
+  }
+  return choice
 }

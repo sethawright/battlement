@@ -16,7 +16,7 @@ The Mac runs the existing game server and must stay awake during play.
    Server settings to change the address. If phones cannot resolve the hostname, use the Mac's LAN
    address and port. The QR code uses the same address.
 5. Scan the QR code on each phone. The first captain can add bots. Once all
-   players are ready, the captain starts the match. Crosscourt requires four players and Skytilt requires two. Bots count toward both totals. Chess requires two human players. Tap a piece and then a highlighted destination on your phone.
+   players are ready, the captain starts the match. Crosscourt requires four players and Skytilt requires two. Bots count toward both totals. For Chess, invite a second player or tap **+ Add bot** on your phone. Tap a piece and then a highlighted destination on your phone.
 
 The display uses the bundled rules and board painter from the repository.
 Rebuild it when those scripts change. The lobby is quiet. Music and effects start

@@ -204,13 +204,13 @@ function controller(r,p){
     txt('message',config.title+' lobby')
     txt('brief',config.brief)
     roster(r,'crew',leader)
-    hide('settings',!leader||r.kind==='chess');hide('siegeSettings',!!arcade[r.kind]);hide('bot',r.players.length>=config.seats)
+    hide('settings',!leader);hide('siegeSettings',!!arcade[r.kind]);hide('bot',r.players.length>=config.seats)
     $('durability').value=r.gunHP
     $('rounds').value=r.rounds;$('layout').value=r.delta?'delta':''
     txt('ready',p.ready?'Ready ✓ · Undo':'Ready')
     hide('start',!leader)
     $('start').disabled=r.players.length<config.min||!r.players.every(q=>q.ready&&q.online)
-    txt('feedback',leader?(r.players.length<config.min?r.kind==='chess'?'Invite a second player.':'Invite players or add bots to fill '+config.min+' seats.':'Everyone must be ready.'): 'Waiting for the room leader')
+    txt('feedback',leader?(r.players.length<config.min?'Invite players or add bots to fill '+config.min+' seats.':'Everyone must be ready.'): 'Waiting for the room leader')
     return
   }
   const waiting=b.out||phase==='choose'&&b.locked||phase==='arm'&&!b.slots||
@@ -530,7 +530,7 @@ function screenView(r){
   if(r.kind==='chess'){
     txt('phase',r.me===null?'Chess':r.me===g.white?'You · White':'You · Black')
     txt('clock',g.status)
-    const names=r.players.map(p=>(p.id===g.white?'White · ':'Black · ')+p.name+(p.online?'':' (offline)'))
+    const names=r.players.map(p=>(p.id===g.white?'White · ':'Black · ')+p.name+(p.bot?' (bot)':p.online?'':' (offline)'))
     txt('tip',names.join('  /  ')+(g.last?'  ·  '+g.last.san:''))
   }else if(r.kind==='skytilt'){
     txt('phase','Skytilt')
