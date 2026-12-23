@@ -2,6 +2,6 @@
 set -eu
 cd "$(dirname "$0")/.."
 out=$(mktemp -d)
-cp ../sky-view.js ../crosscourt.js ../court-view.js Score.js ../audio.js Canvas.js ../rules.js ../view.js "$out"
+cp ../chess-view.js ../sky-view.js ../crosscourt.js ../court-view.js Score.js ../audio.js Canvas.js ../rules.js ../view.js "$out"
 xcrun swiftc -O Soundtrack.swift Renderer.swift Room.swift Tests/ConnectTest.swift -o "$out/connect"
 "$out/connect" "$1" "$out"

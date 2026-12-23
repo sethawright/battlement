@@ -157,7 +157,7 @@ html.in-game body{position:fixed;inset:0;touch-action:none;padding:env(safe-area
 #picker h1{font:clamp(50px,7vw,80px)/.95 var(--display);text-transform:uppercase;margin:0;text-shadow:0 4px #813c39,0 7px #100f18}
 #picker p{max-width:none;margin:12px auto 28px}
 main:has(#picker:not([hidden])){width:min(1280px,94%)}
-.cabinets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.cabinets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 #skyHost strong{color:#fff9d8;text-shadow:0 .6cqw #ef9e48,0 1.3cqw #2a495f,0 1.9cqw #121b32,0 0 2cqw #0e2444}
 .cabinet{padding:6px;background:#111623;border:2px solid #858ca4;box-shadow:0 0 0 4px #10101c,0 8px #080b14;transition:transform .15s}
 .cabinet:is(:hover,:focus-visible){border-color:var(--gold);transform:translateY(-3px)}
@@ -211,4 +211,25 @@ main:has(#picker:not([hidden])){width:min(1280px,94%)}
   #flight .wings{order:-1;grid-template-rows:1fr;grid-template-columns:1.5fr 1fr}
   .reverse #flight .wings{grid-template-columns:1fr 1.5fr}
   .reverse #flight [data-flight=dive]{order:-1}
+}
+
+#chessHost strong{color:#fff4d6;text-shadow:0 .7cqw #be8036,0 1.4cqw #10182b}
+#chessScreen{position:relative;width:min(100%,100dvh - 260px);margin:12px auto 0;box-shadow:0 0 0 3px var(--gold)}
+#chessCanvas{width:100%;display:block;image-rendering:pixelated}
+#squares,#promotion{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr)}
+#squares button{min-height:0;background:none;box-shadow:none;border:none;opacity:1;padding:0;outline-offset:-4px;transform:none}
+#squares button:enabled:hover{background:#ffffff22}
+#promotion{grid-template-columns:1fr 1fr;align-content:center;padding:8%;gap:12px;background:#10182bcc}
+#resign{position:absolute;top:calc(100% + 64px);left:50%;transform:translateX(-50%)}
+body:has(#chessScreen:not([hidden])) #tip{overflow-wrap:anywhere}
+body:has(#chessScreen:not([hidden])) #replay kbd{display:none}
+body:has(#chessScreen:not([hidden])) #replay button{font-size:20px;padding-inline:8px}
+body:has(#chessScreen:not([hidden])) #tip{font-size:19px;margin-top:12px}
+body:has(#chessScreen:not([hidden])) :is(#phase,#clock){font-size:clamp(20px,5vw,36px)}
+@media(max-height:550px){
+  body:has(#chessScreen:not([hidden])) #tv>.bar{display:none}
+  #chessScreen{width:min(100%,100dvh - 130px)}
+  #resign{top:0;left:calc(100% + 16px);transform:none}
+  body:has(#chessScreen:not([hidden])) #replay{position:absolute;right:2%;top:24%;width:23%}
+  body:has(#chessScreen:not([hidden])) kbd{display:none}
 }

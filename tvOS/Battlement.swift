@@ -30,6 +30,7 @@ struct Display: View {
     @State private var needsResume = false
     @State private var picking = true
     @FocusState private var focusedGame: ArcadeGame?
+    @State private var chessArt: CGImage?
     @State private var skyArt: CGImage?
     private static let siegeArt = Bundle.main.url(forResource: "battlement", withExtension: "png")
         .flatMap { UIImage(contentsOfFile: $0.path) }
@@ -67,8 +68,9 @@ struct Display: View {
         .preferredColorScheme(.dark)
         .task {
             guard skyArt == nil, let resources = Bundle.main.resourceURL else { return }
-            skyArt = await Task.detached {
-                try? await Renderer(resources: resources).cover()
+            (skyArt, chessArt) = await Task.detached { () -> (CGImage?, CGImage?) in
+                guard let renderer = try? Renderer(resources: resources) else { return (nil,nil) }
+                return (try? await renderer.cover(), try? await renderer.cover("chess"))
             }.value
         }
         .onChange(of: phase, initial: true) { old, value in
@@ -100,7 +102,7 @@ struct Display: View {
         VStack(spacing: 48) {
             Text("GAME ROOM").font(.headline).tracking(8).foregroundStyle(gold)
             Text("Choose a game").font(.system(size: 78, weight: .bold, design: .rounded))
-            HStack(spacing: 56) {
+            HStack(spacing: 36) {
                 ForEach(ArcadeGame.allCases, id: \.self) { game in
                     Button {
                         picking = false
@@ -108,7 +110,7 @@ struct Display: View {
                     } label: {
                         VStack(spacing: 0) {
                             cover(game)
-                                .frame(width: 500, height: 500 * 144 / 512)
+                                .frame(width: 392, height: 392 * 144 / 512)
                                 .clipped()
                             HStack {
                                 Text(game.title).font(.headline.bold())
@@ -117,7 +119,7 @@ struct Display: View {
                             }.lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 22)
                                 .frame(height: 88)
                         }
-                        .frame(width: 500)
+                        .frame(width: 392)
                         .background(Color(red: 0.12, green: 0.14, blue: 0.23))
                         .foregroundStyle(cream)
                         .clipShape(RoundedRectangle(cornerRadius: 18))
@@ -179,6 +181,14 @@ struct Display: View {
 
     @ViewBuilder private func cover(_ game: ArcadeGame) -> some View {
         switch game {
+        case .chess:
+            ZStack {
+                if let chessArt {
+                    Image(decorative: chessArt, scale: 1).resizable().interpolation(.none)
+                }
+                Text("CHESS").font(.system(size: 56, weight: .black, design: .rounded))
+                    .foregroundStyle(cream).shadow(color: ink, radius: 2, y: 5)
+            }.aspectRatio(512.0/144, contentMode: .fit).frame(maxWidth: 1280)
         case .skytilt: skyBanner
         case .crosscourt: courtBanner
         case .battlement: banner
@@ -258,6 +268,7 @@ struct Display: View {
 
     private func lobby(_ state: Snapshot) -> some View {
         let court = state.kind == .crosscourt
+        let chess = state.kind == .chess
         let sky = state.kind == .skytilt
         let count = (state.kind ?? .battlement).capacity
         let palette: [Color] = court ? [.pink,.cyan,gold,.mint] : teams
@@ -274,7 +285,7 @@ struct Display: View {
                 }
                 Divider().frame(height: 270)
                 VStack(alignment: .leading, spacing: 24) {
-                    Text(sky ? "\(state.players.count) / 2 RIDERS   ·   FIRST TO 5" : court ? "\(state.players.count) / 4 PLAYERS   ·   3 LIVES" : "\(state.players.count) / 3 CAPTAINS   ·   \(state.rounds) ROUNDS")
+                    Text(chess ? "\(state.players.count) / 2 PLAYERS   ·   CHESS" : sky ? "\(state.players.count) / 2 RIDERS   ·   FIRST TO 5" : court ? "\(state.players.count) / 4 PLAYERS   ·   3 LIVES" : "\(state.players.count) / 3 CAPTAINS   ·   \(state.rounds) ROUNDS")
                         .font(.headline).foregroundStyle(gold)
                     ForEach(0..<count, id: \.self) { id in
                         HStack {
@@ -291,7 +302,7 @@ struct Display: View {
                     }
                 }.frame(width: 510)
             }.font(.system(size: 34, design: .rounded))
-            Text(sky ? "Invite a rival or add a bot. Both riders ready up, then the host starts." : court ? "Fill four seats with players or bots. Everyone taps Ready, then the host starts the game." : "The first captain can add bots. Everyone taps Ready, then the captain starts the game.")
+            Text(chess ? "Join on two phones. Both players tap Ready, then the host starts." : sky ? "Invite a rival or add a bot. Both riders ready up, then the host starts." : court ? "Fill four seats with players or bots. Everyone taps Ready, then the host starts the game." : "The first captain can add bots. Everyone taps Ready, then the captain starts the game.")
                 .font(.callout)
             HStack(spacing: 46) {
                 Button("Rooms & sound", action: configure)
@@ -303,7 +314,9 @@ struct Display: View {
     private func battlefield(_ state: Snapshot, _ game: Snapshot.Game, _ image: CGImage) -> some View {
         VStack(spacing: 14) {
             HStack {
-                if state.kind == .skytilt {
+                if state.kind == .chess {
+                    Text("CHESS").foregroundStyle(gold)
+                } else if state.kind == .skytilt {
                     Text("SKYTILT").foregroundStyle(gold)
                 } else if state.kind == .crosscourt {
                     Text("CROSSCOURT").foregroundStyle(gold)
@@ -329,7 +342,9 @@ struct Display: View {
                     }
                 }.lineLimit(1).minimumScaleFactor(0.65)
             } else {
-                if state.kind == .skytilt {
+                if state.kind == .chess {
+                    Text("Tap a piece on your phone, then a highlighted square.").font(.callout)
+                } else if state.kind == .skytilt {
                     Text("Flap to climb  ·  Strike from above  ·  First to five wins").font(.callout)
                 } else if state.kind == .crosscourt {
                     Text("Defend your edge  ·  Three lives each  ·  Last paddle standing wins").font(.callout)

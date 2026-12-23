@@ -3,13 +3,13 @@ import Foundation
 import CoreGraphics
 
 enum ArcadeGame: String, Decodable, CaseIterable {
-    case battlement, crosscourt, skytilt
+    case battlement, crosscourt, skytilt, chess
     var title: String { rawValue.capitalized }
     var capacity: Int {
         switch self {
         case .battlement: return 3
         case .crosscourt: return 4
-        case .skytilt: return 2
+        case .skytilt, .chess: return 2
         }
     }
     var seats: String { self == .battlement ? "2–3 players" : "\(capacity) players" }
@@ -44,6 +44,7 @@ struct Snapshot: Decodable {
                 }
             }
         }
+        let status: String?
         let phase: String
         struct Paddle: Decodable {
             let id, lives: Int
@@ -62,6 +63,7 @@ struct Snapshot: Decodable {
         let boards: [Board]?
 
         func heading(now: Double) -> String {
+            if let status { return status }
             if phase == "launch" { return "Get ready" }
             if phase == "flight" { return "Bout \(round ?? 1)" }
             if phase == "point" { return "Point" }

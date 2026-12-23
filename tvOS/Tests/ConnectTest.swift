@@ -89,5 +89,28 @@ import Foundation
         client.connect(to: host)
         try await waitFor { client.snapshot?.code == duel && client.snapshot?.kind == .skytilt && client.image != nil }
         print("Skytilt: verified simultaneous steering and lift, rendering and reconnection.")
+        client.leave()
+        client.connect(to: host, creating: .chess)
+        try await waitFor { client.snapshot?.kind == .chess }
+        let chess = client.snapshot!.code
+        let white = URLSession.shared.webSocketTask(with: Room.endpoint(host)!)
+        let black = URLSession.shared.webSocketTask(with: Room.endpoint(host)!)
+        defer {
+            white.cancel(with: .goingAway, reason: nil)
+            black.cancel(with: .goingAway, reason: nil)
+        }
+        for player in [white, black] {
+            player.resume()
+            try await player.send(.string(#"{"type":"join","play":true,"code":"\#(chess)"}"#))
+            try await player.send(.string(#"{"type":"ready"}"#))
+            try await waitFor { client.snapshot?.players.filter(\.ready).count == (player === white ? 1 : 2) }
+        }
+        try await white.send(.string(#"{"type":"start"}"#))
+        try await waitFor { client.snapshot?.game?.status == "White to move" && client.image != nil }
+        try await white.send(.string(#"{"type":"move","move":"e2e4"}"#))
+        try await waitFor { client.snapshot?.game?.status == "Black to move" }
+        client.connect(to: host)
+        try await waitFor { client.snapshot?.game?.status == "Black to move" && client.image != nil }
+        print("Chess verified two controllers, rendering, move and reconnection.")
     }
 }

@@ -133,11 +133,16 @@ actor Renderer {
         let rules = try module("rules.js")
         let view = try module("view.js")
         let court = try module("crosscourt.js") + "\n" + module("court-view.js")
+        let chess = try module("chess-view.js")
         let sky = try module("sky-view.js")
         let adapter = try source("Canvas.js")
         let program = """
         \(rules)
         ;(() => {
+          const { paintChess, chessCover } = (() => {
+            \(chess)
+            return {paintChess, chessCover}
+          })()
           const paintCourt = (() => {
             \(court)
             return paintCourt
@@ -158,12 +163,12 @@ actor Renderer {
         draw = render
     }
 
-    func cover() throws -> CGImage {
+    func cover(_ kind: String = "") throws -> CGImage {
         let tile = Surface(512,144)
         js.exception = nil
-        draw.call(withArguments: [tile, ""])
+        draw.call(withArguments: [tile, kind])
         guard js.exception == nil, let image = tile.context.makeImage() else {
-            throw DisplayError.message("Could not draw Skytilt cover.")
+            throw DisplayError.message("Could not draw game cover.")
         }
         return image
     }

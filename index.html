@@ -27,6 +27,11 @@
 <strong>Skytilt</strong></span>
 <span class="cabinetInfo"><span>2 PLAYERS · DUEL</span><span>Host game →</span></span>
 </button>
+<button class="cabinet" id="chessHost" data-game="chess">
+<span class="cover"><canvas id="chessArt" width="512" height="144" aria-hidden="true"></canvas>
+<strong>Chess</strong></span>
+<span class="cabinetInfo"><span>2 PLAYERS · STRATEGY</span><span>Host game →</span></span>
+</button>
 </div>
 </div>
 <article id="joinPanel"><h2 id="joinTitle">Join a room</h2>
@@ -43,6 +48,12 @@
 <div hidden id="arena">
 <div class="bar"><strong id="phase"></strong><strong id="clock"></strong></div>
 <div id="scores"></div><div id="sea"></div><div id="courtScreen" hidden><canvas id="arenaCanvas" width="1296" height="720"></canvas></div>
+<div hidden id="chessScreen">
+<canvas id="chessCanvas" width="688" height="688" aria-hidden="true"></canvas>
+<div id="squares" role="group" aria-label="Chess board"></div>
+<div id="promotion" hidden role="group" aria-label="Promote pawn"></div>
+<button class="mini outline" id="resign">Resign</button>
+</div>
 <div hidden id="replay" class="row">
 <button id="again" type="button" aria-keyshortcuts="Space"><span id="againLabel"></span> <kbd>Space</kbd></button>
 <button id="backLobby" class="outline" type="button" aria-keyshortcuts="L">Return to lobby <kbd>L</kbd></button>

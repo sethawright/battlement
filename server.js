@@ -1,3 +1,4 @@
+import {startChess,chessInput} from './chess-game.js'
 import {startSky,fly,tickSky} from './skytilt.js'
 import {games} from './games.js'
 import {startCourt,movePaddle,tickCourt} from './crosscourt.js'
@@ -16,7 +17,7 @@ const realTime={
   crosscourt:{start:startCourt,input:movePaddle,tick:tickCourt},
   skytilt:{start:startSky,input:fly,tick:tickSky}
 }
-const files = new Map(['skytilt.js','sky-view.js','sky-controls.js','games.js','crosscourt.js','court-view.js','court-controls.js','index.html','panorama.js','audio.js','game.js','style.css','view.js','rules.js'].map(f =>
+const files = new Map(['chess-view.js','chess-controls.js','skytilt.js','sky-view.js','sky-controls.js','games.js','crosscourt.js','court-view.js','court-controls.js','index.html','panorama.js','audio.js','game.js','style.css','view.js','rules.js'].map(f =>
   ['/'+f, [readFileSync(f), f.endsWith('js')?'application/javascript':f.endsWith('css')?'text/css':'text/html']]))
 files.set('/jersey.woff2',[readFileSync('node_modules/@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2'),'font/woff2'])
 files.set('/phaser.js',[readFileSync('node_modules/phaser/dist/phaser.min.js'),'application/javascript'])
@@ -69,6 +70,10 @@ function input(r,p,m,now){
   const game=games[r.kind]
   const realtime=realTime[r.kind]
   if(active(r)){
+    if(r.kind==='chess'){
+      if(chessInput(r.game,p.id,m))broadcast(r)
+      return
+    }
     if(realtime)return realtime.input(r.game,p.id,m,now)
     tick(r.game,now)
     if(!active(r))return broadcast(r)
@@ -77,12 +82,12 @@ function input(r,p,m,now){
   }
   if(m.type==='ready')p.ready=!p.ready
   if(p===leader(r)){
-    if(!realtime&&m.type==='settings'&&!r.game){
+    if(r.kind==='battlement'&&m.type==='settings'&&!r.game){
       r.rounds=m.rounds===3?3:7
       r.delta=!!m.delta
       if(gunOptions.includes(m.gunHP))r.gunHP=m.gunHP
     }
-    if(m.type==='bot'&&!r.game&&r.players.length<game.seats){
+    if(r.kind!=='chess'&&m.type==='bot'&&!r.game&&r.players.length<game.seats){
       const name=['Scout','Rook','Finch','Piper','Dash'].find(n=>!r.players.some(q=>q.name.toLowerCase()===n.toLowerCase()))
       seat(r,name,true)
     }
@@ -93,8 +98,8 @@ function input(r,p,m,now){
       r.players.forEach(q=>q.ready=q.bot)
     }
     if(m.type==='start'&&r.players.length>=game.min&&r.players.every(q=>online(q)&&q.ready)){
-      if(!realtime&&r.game)r.players.push(r.players.shift())
-      r.game=realtime?realtime.start(r.players,now):start(r.players,r.rounds,r.delta,now,r.game?.winners??[],r.gunHP)
+      if(r.kind==='battlement'&&r.game)r.players.push(r.players.shift())
+      r.game=r.kind==='chess'?startChess(r.players,r.game?.white):realtime?realtime.start(r.players,now):start(r.players,r.rounds,r.delta,now,r.game?.winners??[],r.gunHP)
       r.players.forEach(q=>q.ready=q.bot)
     }
   }
@@ -169,7 +174,7 @@ setInterval(()=>{
     if(!r.clients.size&&now-r.empty>300000){rooms.delete(r.code);continue}
     const count=r.players.length
     if(!r.game)r.players=r.players.filter(p=>online(p)||now-p.away<20000)
-    if(active(r)&&realTime[r.kind])continue
+    if(active(r)&&(realTime[r.kind]||r.kind==='chess'))continue
     if(active(r)){
       tick(r.game,now)
       if(now>=(r.botTime||0)){

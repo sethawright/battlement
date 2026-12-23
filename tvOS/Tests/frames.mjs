@@ -39,3 +39,10 @@ for(let t=20;t<9000;t+=20){
 duel.riders[0].score=5
 Object.assign(duel,{phase:'results',winner:0,scorer:0,reason:'High strike',sound:'win',event:duel.event+1})
 skyFrame()
+
+import {startChess,chessInput} from '../../chess-game.js'
+const chess=startChess(pilots)
+for(const move of ['f2f3','e7e5','g2g4','d8h4']){
+  chessInput(chess,chess.turn,{type:'move',move})
+  console.log(JSON.stringify({kind:'chess',code:'DEMO',players:pilots,now:0,me:null,game:chess}))
+}

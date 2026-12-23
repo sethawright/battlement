@@ -1,3 +1,4 @@
+import {chessControls} from './chess-controls.js'
 import {resultAction,rebuildMs,scoreFrame,wipeMs,phases,colors,symbols,key,xy,compare,owner} from './rules.js'
 import {sound,unlockAudio,silence} from './audio.js'
 import {display} from './view.js'
@@ -14,7 +15,7 @@ courtArt($('courtArt'))
 skyCover($('skyArt').getContext('2d'))
 let socket,session=JSON.parse(sessionStorage.room||'null'),state,ip,aim,drag
 const send=data=>{if(socket?.readyState===1)socket.send(JSON.stringify(data))}
-const arcade={crosscourt:courtControls(send),skytilt:skyControls(send)}
+const arcade={chess:chessControls(send),crosscourt:courtControls(send),skytilt:skyControls(send)}
 function resetArcade(){
   for(const mode of Object.values(arcade))mode.reset()
   $('slider').hidden=$('flight').hidden=true
@@ -78,8 +79,10 @@ function connect(){
     $('home').hidden=true
     $('exit').hidden=false
     const me=data.players.find(p=>p.id===data.me)
-    $('pad').hidden=!me
-    const laptop=me&&data.game&&$('keyboard').checked
+    const chess=data.kind==='chess'
+    $('keyboard').parentElement.hidden=chess
+    $('pad').hidden=!me||chess&&!!data.game
+    const laptop=me&&data.game&&(chess||$('keyboard').checked)
     $('tv').hidden=!!me&&!laptop
     document.body.classList.toggle('laptop',!!laptop)
     document.body.classList.toggle('playing',!!me&&!!data.game)
@@ -201,13 +204,13 @@ function controller(r,p){
     txt('message',config.title+' lobby')
     txt('brief',config.brief)
     roster(r,'crew',leader)
-    hide('settings',!leader);hide('siegeSettings',!!arcade[r.kind]);hide('bot',r.players.length>=config.seats)
+    hide('settings',!leader||r.kind==='chess');hide('siegeSettings',!!arcade[r.kind]);hide('bot',r.players.length>=config.seats)
     $('durability').value=r.gunHP
     $('rounds').value=r.rounds;$('layout').value=r.delta?'delta':''
     txt('ready',p.ready?'Ready ✓ · Undo':'Ready')
     hide('start',!leader)
     $('start').disabled=r.players.length<config.min||!r.players.every(q=>q.ready&&q.online)
-    txt('feedback',leader?(r.players.length<config.min?'Invite players or add bots to fill '+config.min+' seats.':'Everyone must be ready.'): 'Waiting for the room leader')
+    txt('feedback',leader?(r.players.length<config.min?r.kind==='chess'?'Invite a second player.':'Invite players or add bots to fill '+config.min+' seats.':'Everyone must be ready.'): 'Waiting for the room leader')
     return
   }
   const waiting=b.out||phase==='choose'&&b.locked||phase==='arm'&&!b.slots||
@@ -510,7 +513,7 @@ function screenView(r){
     if(mode){
       txt('title',config.title)
       roster(r,'roster')
-      txt('hint',config.brief+' Invite players or add bots.')
+      txt('hint',config.brief+(r.kind==='chess'?'':' Invite players or add bots.'))
       return
     }
     txt('title',r.rounds+' rounds · '+(r.players.length<3?'Banks':r.delta?'Three Rivers':'Twin Streams'))
@@ -519,12 +522,17 @@ function screenView(r){
     return
   }
   hide('sea',mode)
-  hide('courtScreen',!mode)
+  hide('courtScreen',!mode||r.kind==='chess')
   hide('scores',mode)
   const sweeping=g.phase==='tally'&&r.now<g.sweepStart+wipeMs
   const final=g.phase==='results'
   hide('replay',!final||r.me===null)
-  if(r.kind==='skytilt'){
+  if(r.kind==='chess'){
+    txt('phase',r.me===null?'Chess':r.me===g.white?'You · White':'You · Black')
+    txt('clock',g.status)
+    const names=r.players.map(p=>(p.id===g.white?'White · ':'Black · ')+p.name+(p.online?'':' (offline)'))
+    txt('tip',names.join('  /  ')+(g.last?'  ·  '+g.last.san:''))
+  }else if(r.kind==='skytilt'){
     txt('phase','Skytilt')
     txt('clock',final?'Final':'Bout '+g.round)
     txt('tip',r.me===null?'Strike from above · First to five':'← → steer · Space flap · ↓ dive')
@@ -538,7 +546,7 @@ function screenView(r){
     txt('tip',instructions[g.phase])
   }
   if(final){
-    const rank=mode?{title:r.players.find(p=>p.id===g.winner).name+' wins!'}:standings(g)
+    const rank=r.kind==='chess'?{title:g.status}:mode?{title:r.players.find(p=>p.id===g.winner).name+' wins!'}:standings(g)
     const captain=r.players.find(p=>p.id===r.leader)
     const waiting=r.players.filter(p=>!p.ready||!p.online)
     const action=resultAction(r)
