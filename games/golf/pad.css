@@ -1,0 +1,37 @@
+.pad-golf{
+  background:linear-gradient(#084455,#052839);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:#fff4d6;font:800 clamp(16px,2.6dvh,24px)/1.2 system-ui;
+  padding:clamp(8px,3dvh,28px) 12px;text-align:center;gap:clamp(6px,2dvh,18px)
+}
+.pad-golf .key{color:#8df2cf;font-size:.85em}
+.pad-golf strong{color:#ffd166;font:800 clamp(25px,5dvh,44px)/1.1 Georgia;overflow-wrap:anywhere;max-width:100%}
+.pad-golf .pull{
+  width:100%;flex:1;min-height:0;position:relative;overflow:hidden;display:grid;place-items:center;
+  container-type:size;touch-action:none;border-radius:32px;
+  background:repeating-linear-gradient(135deg,#ffffff09 0 34px,transparent 34px 68px),#07544f;
+  box-shadow:inset 0 0 0 3px #ffffff33
+}
+.pad-golf.active .pull{background-color:#178265;cursor:grab;box-shadow:inset 0 0 0 3px #9fe6af}
+.pad-golf .dial{
+  position:relative;width:min(80cqw,84cqh);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(closest-side,#10575a 90%,transparent 91%),conic-gradient(#ffd166 var(--force),#fff4 0);
+  box-shadow:0 6px 0 #00334377,0 0 0 12px #fff1;pointer-events:none
+}
+.pad-golf .dial:before,.pad-golf .needle,.pad-golf .pearl,.pad-golf .cancel{
+  position:absolute;top:50%;left:50%;translate:-50% -50%;border-radius:50%
+}
+.pad-golf .dial:before{content:'';width:83%;height:83%;border:3px dashed #abffd655}
+.pad-golf .pearl{width:26%;aspect-ratio:1;background:radial-gradient(circle at 33% 26%,white 0 12%,var(--player) 44%,#09313d 120%);box-shadow:0 5px 0 #05283999}
+.pad-golf .needle{width:80%;height:18%;background:#ffd166;clip-path:polygon(50% 40%,85% 40%,85% 0,100% 50%,85% 100%,85% 60%,50% 60%)}
+.pad-golf .cancel{display:none;width:34px;height:34px;border:3px solid white;background:#ff534688;pointer-events:none}
+.pad-golf.dragging .cancel{display:block}
+.pad-golf .meter{height:12px;width:95%;background:#ffffff25;overflow:hidden;border-radius:8px}
+.pad-golf .meter i{display:block;background:#ffd166;height:100%}
+.pad-golf .tip{font-size:.91em;min-height:2.4em;display:grid;place-items:center}
+.pad-golf[data-phase=results] .meter,.pad-golf[data-phase=results] .pull{display:none}
+@media(max-height:450px){
+  .pad-golf{display:grid;grid-template-columns:1fr 1.5fr;grid-template-rows:1fr auto auto 1fr}
+  .pad-golf .pull{grid-column:2;grid-row:1/5;height:100%}
+  .pad-golf[data-phase=results]{display:flex}
+}
