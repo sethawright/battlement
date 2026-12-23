@@ -8,19 +8,28 @@ import {defaultGunHP,gunOptions} from './rules.js'
 import {start,tick,action} from './match.js'
 import {playBot} from './bots.js'
 import {createServer} from 'node:http'
-import {readFileSync} from 'node:fs'
+import {readFileSync,readdirSync} from 'node:fs'
 import {randomInt, randomUUID} from 'node:crypto'
 import {networkInterfaces} from 'node:os'
 import {WebSocketServer} from 'ws'
 import QRCode from 'qrcode'
 
 const rooms = new Map()
+// Rules for the games in games/. The contract is in games/README.md.
+const engines={}
+for(const [id,g] of Object.entries(games))if(g.module)engines[id]=(await import(`./games/${id}/rules.js`)).rules
 const realTime={
   crosscourt:{start:startCourt,input:movePaddle,tick:tickCourt},
   skytilt:{start:startSky,input:fly,tick:tickSky}
 }
 const files = new Map(['back-view.js','back-controls.js','crib-view.js','crib-controls.js','chess-view.js','chess-controls.js','skytilt.js','sky-view.js','sky-controls.js','games.js','crosscourt.js','court-view.js','court-controls.js','index.html','panorama.js','audio.js','game.js','style.css','view.js','rules.js'].map(f =>
   ['/'+f, [readFileSync(f), f.endsWith('js')?'application/javascript':f.endsWith('css')?'text/css':'text/html']]))
+// Everything a browser may import. Rules, tests and samples stay here.
+for(const folder of ['kit','games'])for(const f of readdirSync(folder,{recursive:true})){
+  if(!/\.(js|css)$/.test(f)||/(^|\/)(rules|frames|testing|play)\.js$|\.test\.js$/.test(f))continue
+  files.set(`/${folder}/${f}`,[readFileSync(`${folder}/${f}`),f.endsWith('js')?'application/javascript':'text/css'])
+}
+files.set('/table.js',[readFileSync('table.js'),'application/javascript'])
 files.set('/jersey.woff2',[readFileSync('node_modules/@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2'),'font/woff2'])
 files.set('/phaser.js',[readFileSync('node_modules/phaser/dist/phaser.min.js'),'application/javascript'])
 const ip = Object.values(networkInterfaces()).flat().find(i=>!i.internal && i.family==='IPv4' && i.address.startsWith('192.168.'))?.address
@@ -40,30 +49,41 @@ const http = createServer(async (req,res)=>{
   }
   res.writeHead(404).end()
 })
-const wss = new WebSocketServer({server:http,maxPayload:1024})
+const wss = new WebSocketServer({server:http,maxPayload:32768})
 function create(kind='battlement'){
   const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ'
   let code
   do {code=Array.from({length:4},()=>alphabet[randomInt(alphabet.length)]).join('')} while(rooms.has(code))
-  const room={code,kind,players:[],clients:new Set(),game:null,manual:false,gunHP:defaultGunHP,rounds:7,delta:true}
+  const room={code,kind,players:[],clients:new Set(),game:null,manual:false,gunHP:defaultGunHP,rounds:7,delta:true,match:0,time:0,
+    options:Object.fromEntries((games[kind].options??[]).map(o=>[o.id,o.value]))}
   rooms.set(code,room)
   return room
 }
 function send(ws,data){
-  if(ws.readyState===1 && ws.bufferedAmount<64000) ws.send(JSON.stringify(data))
+  if(ws.readyState!==1)return
+  // A slow client skips frames, then catches up once its buffer drains.
+  ws.behind=ws.bufferedAmount>=64000
+  if(!ws.behind)ws.send(JSON.stringify(data))
 }
 const online=p=>!!(p.bot||p.socket)
 const leader=r=>r.players.find(p=>p.socket)
 const active=r=>r.game&&r.game.phase!=='results'
+// The computer plays for bots, and for a player who has been gone a while.
+const autopilot=r=>id=>{
+  const p=r.players.find(p=>p.id===id)
+  return !p||!!p.bot||!p.socket&&Date.now()-p.away>15000
+}
 function broadcast(r,screensOnly=false){
   const players=r.players.map(({id,name,ready,bot,socket})=>({id,name,ready,bot,online:bot||!!socket}))
   const {bag,...game}=r.game||{}
   const data={code:r.code,kind:r.kind,manual:r.manual,players,leader:leader(r)?.id,gunHP:r.gunHP,rounds:r.rounds,delta:r.delta,
     game:r.game?game:null,now:Date.now()}
+  const engine=engines[r.kind]
+  if(engine)Object.assign(data,{options:r.options,match:r.match,now:r.time})
   for(const ws of r.clients){
     if(screensOnly&&ws.player)continue
     const me=ws.player?.id??null
-    const view=r.kind==='cribbage'&&r.game?cribView(r.game,me):data.game
+    const view=engine?r.game&&engine.view(r.game,me,r.time):r.kind==='cribbage'&&r.game?cribView(r.game,me):data.game
     const preview=me===null&&r.preview
     send(ws,{...data,me,game:preview?{...view,preview}:view})
   }
@@ -88,10 +108,23 @@ function updateCrib(r,now){
   r.nextCrib=r.game.phase==='claim'?Infinity:now+(r.game.phase==='count'?(r.game.show?4500:1800):1050)
   broadcast(r)
 }
+function toLobby(r){
+  r.game=null
+  r.players=r.players.filter(online)
+  r.players.forEach(q=>q.ready=q.bot)
+}
 function input(r,p,m,now){
   const game=games[r.kind]
   const realtime=realTime[r.kind]
+  const engine=engines[r.kind]
   if(active(r)){
+    if(engine){
+      if(m.type==='lobby'&&p===leader(r)){
+        toLobby(r)
+        broadcast(r)
+      }else if(engine.input(r.game,p.id,m,r.time))broadcast(r)
+      return
+    }
     if(r.kind==='backgammon'){
       if(m.type==='preview'){
         const g=r.game
@@ -132,19 +165,25 @@ function input(r,p,m,now){
       r.delta=!!m.delta
       if(gunOptions.includes(m.gunHP))r.gunHP=m.gunHP
     }
-    if(m.type==='bot'&&!r.game&&r.players.length<game.seats){
-      const name=['Scout','Rook','Finch','Piper','Dash'].find(n=>!r.players.some(q=>q.name.toLowerCase()===n.toLowerCase()))
+    if(m.type==='bot'&&game.bots!==false&&!r.game&&r.players.length<game.seats){
+      const name=['Scout','Rook','Finch','Piper','Dash','Juno','Moss','Pepper','Ziggy','Olive'].find(n=>!r.players.some(q=>q.name.toLowerCase()===n.toLowerCase()))
       seat(r,name,true)
     }
     if(m.type==='remove'&&!r.game)r.players=r.players.filter(q=>!q.bot||q.id!==m.id)
     if(m.type==='lobby'&&r.game){
-      r.game=null
-      r.players=r.players.filter(online)
-      r.players.forEach(q=>q.ready=q.bot)
+      toLobby(r)
+    }
+    if(m.type==='option'&&!r.game){
+      const option=game.options?.find(o=>o.id===m.id)
+      if(option?.choices.some(([value])=>value===m.value))r.options[m.id]=m.value
     }
     if(m.type==='start'&&r.players.length>=game.min&&r.players.every(q=>online(q)&&q.ready)){
       if(r.kind==='battlement'&&r.game)r.players.push(r.players.shift())
-      if(r.kind==='cribbage'){
+      if(engine){
+        r.match++
+        r.game=engine.start({players:r.players.map(({id,name,bot})=>({id,name,bot})),options:r.options,
+          previous:r.game,now:r.time,random:()=>randomInt(2**32)/2**32})
+      }else if(r.kind==='cribbage'){
         r.game=startCrib(r.players,undefined,r.manual)
         r.nextCrib=now+1050
       }else if(r.kind==='backgammon'){
@@ -196,7 +235,7 @@ wss.on('connection',(ws,req)=>{
           if(r.players.length>=games[r.kind].seats)return error('All spots are taken. You can still watch.')
           const taken=name=>r.players.some(p=>p.name.toLowerCase()===name.toLowerCase())
           const name=String(m.name||'').trim().slice(0,14)||
-            ['Player 1','Player 2','Player 3','Player 4'].find(n=>!taken(n))
+            Array.from({length:10},(_,i)=>'Player '+(i+1)).find(n=>!taken(n))
           if(taken(name))return error('That name is taken.')
           p=seat(r,name)
         }
@@ -244,7 +283,7 @@ setInterval(()=>{
       }
       continue
     }
-    if(active(r)&&(realTime[r.kind]||r.kind==='chess'))continue
+    if(active(r)&&(engines[r.kind]||realTime[r.kind]||r.kind==='chess'))continue
     if(active(r)){
       tick(r.game,now)
       if(now>=(r.botTime||0)){
@@ -259,6 +298,16 @@ setInterval(()=>{
 setInterval(()=>{
   const now=Date.now()
   for(const r of rooms.values()){
+    if(engines[r.kind]){
+      // The room clock pauses while nobody is connected.
+      const elapsed=Math.min(100,now-(r.ticked??now))
+      r.ticked=now
+      if(!r.clients.size)continue
+      r.time+=elapsed
+      const changed=active(r)&&engines[r.kind].tick(r.game,r.time,autopilot(r))
+      if(changed||[...r.clients].some(ws=>ws.behind&&ws.bufferedAmount<16000))broadcast(r)
+      continue
+    }
     const mode=realTime[r.kind]
     if(!mode||!active(r))continue
     mode.tick(r.game,now)

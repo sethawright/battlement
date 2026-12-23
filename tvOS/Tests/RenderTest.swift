@@ -2,15 +2,23 @@ import Foundation
 import ImageIO
 
 @main struct RenderTest {
+    static func save(_ image: CGImage, _ name: String) {
+        let file = URL(fileURLWithPath: CommandLine.arguments[2] + "/" + name + ".png")
+        let destination = CGImageDestinationCreateWithURL(file as CFURL, "public.png" as CFString, 1, nil)!
+        CGImageDestinationAddImage(destination, image, nil)
+        precondition(CGImageDestinationFinalize(destination))
+    }
     static func main() async throws {
         let renderer = try Renderer(resources: URL(fileURLWithPath: CommandLine.arguments[1]))
         let audio = try Soundtrack(resources: URL(fileURLWithPath: CommandLine.arguments[1]))
-        let tile = try await renderer.cover()
+        let only = CommandLine.arguments.count > 3 ? CommandLine.arguments[3] : ""
+        let tile = try await renderer.cover(only)
+        save(tile, "cover")
         precondition(tile.width == 512 && tile.height == 144)
         var tested = Set<String>()
         var count = 0
         while let line = readLine() {
-            if count == 0 {
+            if count == 0 && only.isEmpty {
                 for (music,effects) in [(true,false),(false,true),(true,true),(false,false)] {
                     let mix = try Soundtrack(resources: URL(fileURLWithPath: CommandLine.arguments[1]))
                     try mix.update(line, music: music, effects: effects)
@@ -29,16 +37,11 @@ import ImageIO
             let start = Date()
             let image = try await renderer.image(line)
             precondition(image.width == 1296 && image.height == 720)
-            if let destination = CGImageDestinationCreateWithURL(
-                URL(fileURLWithPath: CommandLine.arguments[2] + "/\(count).png") as CFURL,
-                "public.png" as CFString, 1, nil) {
-                CGImageDestinationAddImage(destination, image, nil)
-                precondition(CGImageDestinationFinalize(destination))
-            }
+            save(image, "\(count)")
             print(count, Int(-start.timeIntervalSinceNow * 1000), "ms")
             count += 1
         }
         print("Verified",tested.count,"distinct non-silent sounds")
-        precondition(tested.count > 10 && count > 30)
+        precondition(only.isEmpty ? tested.count > 10 && count > 30 : count > 0)
     }
 }

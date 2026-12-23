@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Game Room</title>
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/kit/kit.css">
 <body>
 <header><b id="brand">✦ &nbsp; GAME ROOM</b><span id="status">Connecting…</span></header>
 <main>
@@ -11,7 +12,9 @@
 <div id="picker">
 <h1>Choose a game</h1>
 <p>Host on this screen, then scan the room code with your phones.</p>
-<div class="cabinets">
+<div id="categories" role="group" aria-label="Game categories"></div>
+<div id="shelves"></div>
+<div hidden>
 <button class="cabinet" id="create" data-game="battlement">
 <span class="cover"><canvas id="scene" width="512" height="144" aria-hidden="true"></canvas>
 <strong>Battlement</strong></span>
@@ -92,6 +95,14 @@
 <p id="tip"></p>
 </div>
 </section>
+<section hidden id="table">
+<div id="tableTop"><b id="tableName"></b><span id="tableRoom"></span></div>
+<div id="tablePad"></div>
+<div hidden id="tableEnd">
+<strong id="tableResult"></strong><small id="tableWait"></small>
+<div class="row"><button id="tableAgain" type="button"></button><button id="tableLobby" class="outline" type="button">Return to lobby</button></div>
+</div>
+</section>
 <section hidden id="pad">
 <small id="identity"></small><h2 id="message"></h2>
 <div id="standby">
@@ -103,6 +114,7 @@
 <option value="manual">Manual · Count your own</option>
 </select>
 </label>
+<div hidden id="gameSettings"></div>
 <div id="siegeSettings"><div class="row">
 <select id="rounds" aria-label="Game length"><option value="7">7 rounds</option><option value="3">3 rounds</option></select>
 <select id="layout" aria-label="Layout for three"><option value="">3P · Twin Streams</option><option value="delta">3P · Three Rivers</option></select></div>
@@ -140,6 +152,7 @@
 <label><input type="checkbox" id="contrast">High contrast</label>
 <label><input type="checkbox" id="reverse">Left-handed</label>
 <label>Aim speed <input type="range" min="0.4" max="1.8" step=".1" value="1" id="speed"></label>
+<button hidden class="mini outline" id="endGame" type="button">End game</button>
 <button hidden class="mini outline" id="exit">Leave room</button>
 </details>
 <p id="error" role="alert"></p>

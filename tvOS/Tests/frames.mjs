@@ -1,3 +1,8 @@
+import {games} from '../../games.js'
+// With a game ID, print only the samples from that folder.
+const only=process.argv[2]
+const log=console.log
+if(only)console.log=()=>{}
 import {start,tick} from '../../match.js'
 for (const [count, delta] of [[2,false],[3,true],[3,false]]) {
   const players = ['Ada','Grace','Jo'].slice(0,count).map((name,id) => ({name,id}))
@@ -64,4 +69,10 @@ for(let i=0;i<25;i++){
     console.log(JSON.stringify({kind:'backgammon',players:table.slice(0,2),game:{...back,preview},now:i}))
   }
   playBackgammonBot(back)
+}
+
+for(const [kind,g] of Object.entries(games)){
+  if(!g.module||only&&only!==kind)continue
+  const {frames}=await import(`../../games/${kind}/frames.js`)
+  for(const frame of frames())log(JSON.stringify({kind,code:'DEMO',me:null,now:0,options:{},...frame}))
 }

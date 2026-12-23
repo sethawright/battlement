@@ -165,6 +165,31 @@ function tick(t,high){
   note(effects,t,high?1570:1160,.31,.095,'triangle',850)
   note(effects,t+.017,740,.14,.068)
 }
+// Sounds for the games in games/. Each update can name one or several.
+const chirp=(t,from,to,amp=.25,length=.12)=>note(effects,t,from,amp,length,'triangle',to)
+const cues={
+  tap:t=>chirp(t,560,240,.2,.09),
+  card:t=>{burst(effects,t,2600,.34,.07);chirp(t,420,210,.14,.08)},
+  shuffle:t=>{for(let i=0;i<7;i++)burst(effects,t+i*.055,2200+i*160,.26,.06)},
+  chip:t=>{for(let i=0;i<3;i++)note(effects,t+i*.05,1900+i*260,.14,.07)},
+  turn:t=>{chirp(t,620,740,.17);chirp(t+.11,830,930,.17)},
+  tick:t=>tick(t,true),
+  good:t=>bugle([67,72,76]),
+  bad:t=>chirp(t,240,70,.4,.5),
+  hit:t=>chirp(t,430,240,.34),
+  knock:t=>{burst(effects,t,1500,.5,.09);chirp(t,300,150,.4,.12)},
+  kick:t=>{burst(effects,t,700,.5,.09,'lowpass');chirp(t,190,80,.5,.13)},
+  launch:t=>cannon(t),
+  boom:t=>{burst(effects,t,700,.95,.75,'lowpass');note(effects,t,92,.6,.6,'sine',32)},
+  crash:t=>{burst(effects,t,3400,.55,.3);burst(effects,t+.05,900,.6,.45,'lowpass')},
+  whistle:t=>{note(effects,t,2350,.2,.16,'sine',2420);note(effects,t+.19,2350,.22,.42,'sine',2440)},
+  cheer:t=>{for(let i=0;i<6;i++)burst(effects,t+i*.09,1100+i*140,.3,.42);bugle([67,71,74,79])},
+  splash:t=>{burst(effects,t,1700,.5,.4);chirp(t,520,130,.25,.3)},
+  slide:t=>burst(effects,t,2100,.24,.35),
+  reveal:t=>bugle([60,67,72]),
+  win:t=>bugle([60,64,67,72,76]),
+  lose:t=>bugle([64,60,55])
+}
 export function sound(r,prev,clock,preparing){
   // Reconnected tabs may need a fresh gesture before they can play.
   if(!role){
@@ -184,6 +209,10 @@ export function sound(r,prev,clock,preparing){
   if(!ctx||!enabled.checked||ctx.state!=='running')return
   const g=r.game,old=prev?.game
   if(!g){pattern='';return}
+  if(g.cue){
+    if(old?.cue&&g.cue.id!==old.cue.id)for(const name of [g.cue.sound].flat())cues[name]?.(ctx.currentTime)
+    return
+  }
   if(r.kind==='backgammon'){
     if(g.phase==='results'&&old?.phase!=='results')bugle([60,64,67,72])
     else if(g.step!==old?.step)note(effects,ctx.currentTime,560,.22,.12,'triangle',210)

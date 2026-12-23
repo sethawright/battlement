@@ -160,7 +160,7 @@ export function resultAction({players,leader,me}){
   const player=players.find(p=>p.id===me)
   if(!player)return null
   const others=players.filter(p=>p.id!==me)
-  if(me===leader&&player.online&&others.length&&others.every(p=>p.online&&p.ready)){
+  if(me===leader&&player.online&&others.every(p=>p.online&&p.ready)){
     if(player.ready||others.every(p=>p.bot))return 'Rematch'
   }
   return player.ready?'Unready':'Ready'

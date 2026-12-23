@@ -332,3 +332,32 @@ body:has(#cribPad:not([hidden])){background:radial-gradient(ellipse at 50% 55%,#
   #backBoard #backBar{grid-area:1/7/3/8;flex-direction:column}
   #backBottom #backOff,#backBottom #backRoll{min-height:38px;height:38px;padding:2px}
 }
+
+/* Picker categories */
+#categories{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:0 auto 26px}
+#categories button{width:auto;font-size:24px;min-height:42px;padding:7px 18px}
+#categories button[aria-pressed=true]{color:#271503;background:linear-gradient(#ffd968 50%,#f6b039 50%);border-color:#ffed9b;box-shadow:0 4px #8c461b,0 6px #06060b}
+.shelf{margin-bottom:34px}
+.shelf>h2{text-align:left;font-size:34px;color:var(--gold);margin:0 0 16px}
+.modern .cover strong{max-width:94%;white-space:nowrap;color:#fff6da;text-shadow:0 .6cqw #be6a36,0 1.3cqw #10182b,0 0 2.4cqw #10182b,0 0 1.2cqw #10182b}
+#gameSettings{display:grid;gap:10px;margin:10px 0}
+#gameSettings label{display:grid;gap:5px;margin:0;color:var(--gold);font:23px var(--display)}
+/* Controllers from games/ fill the phone. A laptop shows the TV beside them. */
+body.modern.playing:not(.laptop) main{width:100%;max-width:none;height:calc(100% - 44px);margin:0}
+#table{height:100%;display:flex;flex-direction:column;min-height:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#tableTop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex:none;padding:4px 12px;font:20px/1.1 var(--display);background:#0d101d;border-bottom:3px solid var(--player);white-space:nowrap}
+#tableName{color:var(--player);font-weight:400;overflow:hidden;text-overflow:ellipsis}
+#tableRoom{color:#a9b3cc}
+#tablePad{position:relative;flex:1;min-height:0;overflow:hidden}
+#tableEnd{flex:none;padding:12px 14px 18px;background:#10141f;border-top:3px solid var(--gold)}
+#tableResult{display:block;font:400 clamp(26px,4.4dvh,40px)/1.05 var(--display);color:var(--gold);overflow-wrap:anywhere}
+#tableWait{display:block;min-height:1.4em}
+#tableEnd button{font-size:24px;padding-inline:8px}
+body.modern.watching:not(.laptop) main{width:97%;max-width:calc((100dvh - 150px)*1.8)}
+body.modern.laptop main{width:98%;max-width:none;height:calc(100% - 46px);margin:4px auto 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,30vw);gap:16px;align-items:center}
+body.modern.laptop #tv{min-width:0}
+body.modern.laptop #courtScreen{max-width:calc((100dvh - 190px)*1.8)}
+@media(max-width:880px){
+  body.modern.laptop main{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  body.modern.laptop #tv>.bar,body.modern.laptop #tip{display:none}
+}

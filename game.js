@@ -4,7 +4,9 @@ import {chessControls} from './chess-controls.js'
 import {resultAction,rebuildMs,scoreFrame,wipeMs,phases,colors,symbols,key,xy,compare,owner} from './rules.js'
 import {sound,unlockAudio,silence} from './audio.js'
 import {display} from './view.js'
-import {games} from './games.js'
+import {games,categories} from './games.js'
+import {tableControls,buildPicker} from './table.js'
+import {seatColor} from './kit/draw.js'
 import {edges,neon} from './crosscourt.js'
 import {skyControls} from './sky-controls.js'
 import {skyCover} from './sky-view.js'
@@ -18,9 +20,10 @@ skyCover($('skyArt').getContext('2d'))
 let socket,session=JSON.parse(sessionStorage.room||'null'),state,ip,aim,drag
 const send=data=>{if(socket?.readyState===1)socket.send(JSON.stringify(data))}
 const arcade={backgammon:backControls(send),cribbage:cribControls(send),chess:chessControls(send),crosscourt:courtControls(send),skytilt:skyControls(send)}
+for(const [kind,g] of Object.entries(games))if(g.module)arcade[kind]=tableControls(kind,send)
 function resetArcade(){
   for(const mode of Object.values(arcade))mode.reset()
-  $('slider').hidden=$('flight').hidden=true
+  $('slider').hidden=$('flight').hidden=$('table').hidden=true
 }
 const params=new URLSearchParams(location.search)
 const code=params.get('room')
@@ -49,7 +52,7 @@ function connect(){
     const data=JSON.parse(e.data)
     if(data.error){
       clearKeys();resetArcade();silence()
-      document.body.classList.remove('watching','playing','laptop')
+      document.body.classList.remove('watching','playing','laptop','modern')
       document.documentElement.classList.remove('in-game')
       $('options').hidden=true
       session=null;state=null
@@ -83,11 +86,15 @@ function connect(){
     const me=data.players.find(p=>p.id===data.me)
     const tabletop=['backgammon','chess','cribbage'].includes(data.kind)
     $('keyboard').parentElement.hidden=tabletop
-    $('pad').hidden=!me||tabletop&&!!data.game
+    const modern=!!games[data.kind]?.module
+    $('pad').hidden=!me||(tabletop||modern)&&!!data.game
+    $('endGame').hidden=!modern||!data.game||data.game.phase==='results'||data.me===null||data.me!==data.leader
     const laptop=me&&data.game&&(tabletop||$('keyboard').checked)
     $('tv').hidden=!!me&&!laptop
     document.body.classList.toggle('laptop',!!laptop)
     document.body.classList.toggle('playing',!!me&&!!data.game)
+    document.body.classList.toggle('modern',modern&&!!data.game)
+    if(modern&&me&&data.game)tableFrame(data,me)
     if(mode&&data.game)mode.update(data,me,!me||laptop)
     else {
       hide('slider',true)
@@ -104,9 +111,7 @@ function enter(type,play=false,kind){
   session={type,play,kind,name:$('name').value,code:$('code').value.trim().toUpperCase()}
   send(session)
 }
-for(const button of document.querySelectorAll('[data-game]')){
-  button.onclick=()=>enter('create',false,button.dataset.game)
-}
+buildPicker(categories,kind=>enter('create',false,kind))
 $('pickOther').onclick=()=>location.assign('/')
 $('watch').onclick=()=>enter('join')
 document.querySelector('form').onsubmit=e=>{e.preventDefault();enter('join',true)}
@@ -119,6 +124,45 @@ $('full').hidden=!document.fullscreenEnabled
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 const txt=(id,s)=>{if($(id).textContent!==s)$(id).textContent=s}
 const hide=(id,flag)=>$(id).hidden=!!flag
+// Name, room and result buttons around the controllers in games/.
+function tableFrame(r,p){
+  const g=r.game,final=g.phase==='results',leads=r.me===r.leader
+  $('table').style.setProperty('--player',seatColor(p.id))
+  txt('tableName',p.name)
+  txt('tableRoom',games[r.kind].title+' · '+r.code)
+  hide('tableEnd',!final)
+  $('table').classList.toggle('finished',final)
+  if(!final)return
+  txt('tableResult',g.status)
+  txt('tableAgain',resultAction(r))
+  hide('tableLobby',!leads)
+  const waiting=r.players.filter(q=>!q.ready||!q.online)
+  txt('tableWait',waiting.some(q=>q.id!==p.id)?'Waiting for '+waiting.filter(q=>q.id!==p.id).map(q=>q.name).join(', '):'')
+}
+$('tableAgain').onclick=()=>primary()
+$('tableLobby').onclick=()=>send({type:'lobby'})
+$('endGame').onclick=()=>{
+  $('options').open=false
+  send({type:'lobby'})
+}
+function gameSettings(r){
+  const list=games[r.kind].options??[]
+  hide('gameSettings',!list.length)
+  if($('gameSettings').dataset.kind!==r.kind){
+    $('gameSettings').dataset.kind=r.kind
+    $('gameSettings').replaceChildren(...list.map(o=>{
+      const el=document.createElement('label'),select=document.createElement('select')
+      el.append(o.label,select)
+      select.dataset.option=o.id
+      select.append(...o.choices.map(([value,name],i)=>new Option(name,i)))
+      select.onchange=()=>send({type:'option',id:o.id,value:o.choices[select.value][0]})
+      return el
+    }))
+  }
+  for(const o of list){
+    $('gameSettings').querySelector(`[data-option="${o.id}"]`).value=o.choices.findIndex(([value])=>value===r.options[o.id])
+  }
+}
 const label=p=>(symbols[p.id]??'■')+' '+p.name
 const preparing=r=>r.game.phase==='battle'&&r.now<r.game.fireAt
 const clock=r=>Math.max(0,Math.ceil(((preparing(r)?r.game.fireAt:r.game.until)-r.now)/1000))
@@ -153,8 +197,8 @@ function roster(r,id,edit=false){
   $(id).replaceChildren(...r.players.map(p=>{
     const el=document.createElement('div')
     const court=r.kind==='crosscourt'
-    el.style.color=(court?neon:colors)[p.id]??'#89ebc1'
-    el.textContent=(r.kind==='cribbage'?(r.players.indexOf(p)+1)+' · '+p.name:court?edges[p.id]+' · '+p.name:label(p))+(p.bot?' · BOT':'')+(!p.online?' · offline':p.ready?' ✓':' …')
+    el.style.color=games[r.kind].module?seatColor(p.id):(court?neon:colors)[p.id]??'#89ebc1'
+    el.textContent=(r.kind==='cribbage'?(r.players.indexOf(p)+1)+' · '+p.name:court?edges[p.id]+' · '+p.name:games[r.kind].module?p.name:label(p))+(p.bot?' · BOT':'')+(!p.online?' · offline':p.ready?' ✓':' …')
     if(edit&&p.bot){
       const remove=document.createElement('button')
       remove.className='mini outline'
@@ -196,7 +240,7 @@ function controller(r,p){
       aim=b.aim?{...b.aim}:{x,y}
     }
   }
-  const tint=(paddle?neon:colors)[p.id]??'#89ebc1'
+  const tint=config.module?seatColor(p.id):(paddle?neon:colors)[p.id]??'#89ebc1'
   $('pad').style.setProperty('--player',tint)
   $('identity').style.color=tint
   txt('identity',r.code+' / '+(paddle?edges[p.id]+' · '+p.name:label(p))+(g?' / '+scoreFrame(g,b,r.now).total+' pts · '+g.round+'/'+g.rounds:''))
@@ -209,13 +253,14 @@ function controller(r,p){
     hide('cribSettings',r.kind!=='cribbage')
     $('cribMode').value=r.manual?'manual':'auto'
     roster(r,'crew',leader)
-    hide('settings',!leader);hide('siegeSettings',!!arcade[r.kind]);hide('bot',r.players.length>=config.seats)
+    hide('settings',!leader);hide('siegeSettings',!!arcade[r.kind]);hide('bot',config.bots===false||r.players.length>=config.seats)
+    gameSettings(r)
     $('durability').value=r.gunHP
     $('rounds').value=r.rounds;$('layout').value=r.delta?'delta':''
     txt('ready',p.ready?'Ready ✓ · Undo':'Ready')
     hide('start',!leader)
     $('start').disabled=r.players.length<config.min||!r.players.every(q=>q.ready&&q.online)
-    txt('feedback',leader?(r.players.length<config.min?'Invite players or add bots to fill '+config.min+' seats.':'Everyone must be ready.'): 'Waiting for the room leader')
+    txt('feedback',leader?(r.players.length<config.min?(config.bots===false?'Invite '+config.min+' or more players.':'Invite players or add bots to fill '+config.min+' seats.'):'Everyone must be ready.'): 'Waiting for the room leader')
     return
   }
   const waiting=b.out||phase==='choose'&&b.locked||phase==='arm'&&!b.slots||
@@ -455,7 +500,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(phase==='tally'||phase==='results'){
-    if(phase==='results'&&k==='Space'&&e.target.closest('#replay button'))return
+    if(phase==='results'&&k==='Space'&&e.target.closest('#replay button,#tableEnd button'))return
     if(k==='Space'||phase==='tally'&&k==='KeyC'){
       e.preventDefault()
       if(!e.repeat)primary()
@@ -518,7 +563,7 @@ function screenView(r){
     if(mode){
       txt('title',config.title+(r.kind==='cribbage'?(r.manual?' · Manual count':' · Auto count'):''))
       roster(r,'roster')
-      txt('hint',config.brief+(r.kind==='chess'?'':' Invite players or add bots.'))
+      txt('hint',config.brief+(r.kind==='chess'||config.bots===false||config.seats===1?'':' Invite players or add bots.'))
       return
     }
     txt('title',r.rounds+' rounds · '+(r.players.length<3?'Banks':r.delta?'Three Rivers':'Twin Streams'))
@@ -531,8 +576,12 @@ function screenView(r){
   hide('scores',mode)
   const sweeping=g.phase==='tally'&&r.now<g.sweepStart+wipeMs
   const final=g.phase==='results'
-  hide('replay',!final||r.me===null)
-  if(r.kind==='backgammon'){
+  hide('replay',!final||r.me===null||config.module)
+  if(config.module){
+    txt('phase',config.title)
+    txt('clock',g.status)
+    txt('tip',config.tip)
+  }else if(r.kind==='backgammon'){
     txt('phase',r.me===null?'Backgammon':r.me?'You · Blue':'You · White')
     txt('clock',g.status)
     txt('tip',r.me===null?'White moves 24 to 1 · Blue moves 1 to 24 · Bear off all 15 to win':

@@ -1,0 +1,13 @@
+/* Shared by every game in games/. Loaded once from index.html. */
+.playCard{--card:80px;position:relative;flex:none;display:block;width:var(--card);height:calc(var(--card)*1.42);min-height:0;padding:0;border:0;border-radius:calc(var(--card)*.09);background:linear-gradient(140deg,#fffef7,#fff1d6);box-shadow:0 2px 5px #0007,inset 0 0 0 1px #ac957c;color:#1b2238;font:bold calc(var(--card)*.24)/.95 Georgia,serif;letter-spacing:0;text-transform:none;opacity:1;touch-action:none;-webkit-tap-highlight-color:transparent}
+#table .playCard{--card:inherit}
+.playCard.red{color:#c62f3f}
+.playCard:is(:hover,:active):enabled{filter:none;transform:none;box-shadow:0 2px 5px #0007,inset 0 0 0 1px #ac957c}
+.playCard:disabled{opacity:1}
+.playCard *{pointer-events:none}
+.playCard.faceDown{background:repeating-linear-gradient(45deg,#a33b46 0 6px,#8c2f3c 6px 12px);box-shadow:0 2px 5px #0007,inset 0 0 0 calc(var(--card)*.06) #fffaf0}
+.cardCorner{position:absolute;left:6%;top:4%;width:26%;text-align:center;white-space:pre}
+.cardBottom{inset:auto 6% 4% auto;transform:rotate(180deg)}
+.cardCenter{position:absolute;inset:16% 26%;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;font-size:.8em}
+.cardRow{display:flex;justify-content:space-evenly;width:100%}
+.cardRoyal{font-size:2.7em;line-height:1}
