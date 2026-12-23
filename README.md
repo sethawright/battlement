@@ -6,12 +6,34 @@ player can add bots. All human players select **Ready**, then the host starts.
 
 | Game | Seats | Goal |
 | --- | --- | --- |
-| Battlement | 2–3 | Defend your forts and outscore the other captains. |
-| Crosscourt | 4 | Keep the ball off your edge and be the last paddle standing. |
-| Skytilt | 2 | Meet your rival in midair and score from above. |
-| Backgammon | 1–2 | Bring all 15 checkers home and bear them off first. |
-| Cribbage | 2–4 | Peg and count hands to reach 121. |
-| Chess | 1–2 | Checkmate the opposing king. |
+| **Action** | | |
+| [Battlement](#battlement) | 2–3 | Defend your forts and outscore the other captains. |
+| [Skytilt](#skytilt) | 2 | Meet your rival in midair and score from above. |
+| [Crosscourt](#crosscourt) | 4 | Keep the ball off your edge and be the last paddle standing. |
+| [Tank Artillery](games/tanks/README.md) | 2–6 | Read the wind and be the last tank rolling. |
+| **Sports** | | |
+| [Slot Race](games/slotrace/README.md) | 2–4 | Lift for the bends and finish first. |
+| [Retro Soccer](games/soccer/README.md) | 1–4 | Pass, tackle and shoot, together or in two teams. |
+| [Mini Golf](games/golf/README.md) | 1–6 | Sink nine holes in the fewest strokes. |
+| [Curling](games/curling/README.md) | 2–4 | Slide, curl and sweep closest to the button. |
+| **Cards** | | |
+| [Cribbage](#cribbage) | 2–4 | Peg and count hands to reach 121. |
+| [Texas Hold’em](games/holdem/README.md) | 2–8 | Win every play chip at the table. |
+| [Hearts](games/hearts/README.md) | 4 | Dodge the hearts and the queen of spades. |
+| [Spades](games/spades/README.md) | 4 | Make your bid with the partner across from you. |
+| [Solitaire](games/solitaire/README.md) | 1 | Build all four suits from ace to king. |
+| [Oh Hell](games/ohhell/README.md) | 3–7 | Take exactly the tricks you bid. |
+| **Board & party** | | |
+| [Backgammon](#backgammon) | 1–2 | Bring all 15 checkers home and bear them off first. |
+| [Chess](#chess) | 1–2 | Checkmate the opposing king. |
+| [Telephonic Drawings](games/telephone/README.md) | 3–8 people | Draw, guess and replay the damage. |
+| [Secret Roles](games/roles/README.md) | 5–10 people | Light three lanterns, or quietly stop them. |
+
+Bots fill empty seats in every multiplayer game except Telephonic Drawings and
+Secret Roles, which need people. Hands, roles and drawings stay on the phone
+that owns them until the game reveals them. A refreshed or reconnected phone
+gets its seat back. In the twelve newer games, a seat left empty for 15 seconds
+plays itself until its owner returns.
 
 ## Backgammon
 
@@ -121,7 +143,7 @@ npm ci
 npm start
 ```
 
-1. **Put it on the big screen.** Open the address printed in the terminal and select **Battlement**, **Crosscourt**, or **Skytilt**. Mirror that tab to your TV with AirPlay or plug in an HDMI cable. A laptop screen works too.
+1. **Put it on the big screen.** Open the address printed in the terminal and choose a game. Use the tabs or arrow keys to browse. Mirror that tab to your TV with AirPlay or plug in an HDMI cable. A laptop screen works too.
 2. **Pass around the code.** Scan the QR code on each phone, or open the same address and enter the four-letter room code. Tap **Play** to join. Spectators can pick **Watch** anytime.
 3. **Pick a fight.** The first player can fill empty seats with bots and choose **3 or 7 rounds** in Battlement. Everyone taps **Ready**, then the first player taps **Start game**.
 
@@ -192,7 +214,11 @@ Phaser draws the 54 × 30 battlefield. A Node.js server runs the match and
 sends the same game state to screens and controllers over WebSockets. Bots
 play by the same placement and reload rules as humans.
 
-Run `npm test` for the rules and multiplayer tests. Set `PORT` to change
+The newer games are self-contained folders. Read [the module guide](games/README.md)
+to add one.
+
+Run `npm test` for the rules and multiplayer tests. `node games/ID/play.js` plays
+a game in Chrome with real phone layouts. Set `PORT` to change
 the listening port, for example `PORT=3211 npm start`. Host on a trusted
 network. Rooms and scores live in memory and disappear on restart.
 Refresh the same tab to reconnect to a running game.
