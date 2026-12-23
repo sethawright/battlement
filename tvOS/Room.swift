@@ -6,7 +6,7 @@ import JavaScriptCore
 // The catalog is games.js, shared with the server and the browser picker.
 struct ArcadeGame: Decodable, Hashable, Identifiable {
     let id, title, category, players, tip: String
-    let capacity: Int
+    let min, capacity: Int
     let bots, module: Bool
 
     struct Category: Decodable, Identifiable {
@@ -27,7 +27,7 @@ struct ArcadeGame: Decodable, Hashable, Identifiable {
             ;(() => {
               const {games,categories} = moduleLoader(readSource)('games.js')
               return JSON.stringify({categories, games: Object.entries(games).map(([id,g]) => ({id, title: g.title,
-                category: g.category, players: g.players, tip: g.tip ?? '', capacity: g.seats,
+                category: g.category, players: g.players, tip: g.tip ?? '', min: g.min ?? 2, capacity: g.seats,
                 bots: g.bots !== false, module: !!g.module}))})
             })()
             """)?.toString() ?? ""
