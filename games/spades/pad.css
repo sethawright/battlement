@@ -1,0 +1,25 @@
+@import "/kit/hand-pad.css";
+.pad-spades{--tone:#ffce71;--lift:var(--tone);display:flex;flex-direction:column;padding:10px;gap:8px;text-align:center;background:radial-gradient(ellipse at 50% 46%,#393664,#11132b 85%);color:#fff5dc;font:600 16px/1.3 system-ui}
+.pad-spades.moon{--tone:#7aeaf5}
+.pad-spades header{background:none;color:inherit;font:inherit;letter-spacing:0;display:grid;justify-content:center;gap:4px;border:0;padding:2px}
+.pad-spades small{font:800 14px system-ui;color:var(--tone);margin:0}
+.pad-spades strong{font:bold clamp(21px,3.6dvh,32px)/1.12 Georgia,serif;overflow-wrap:anywhere}
+.pad-spades header span{color:#dedaf6;font-size:15px}
+.pad-spades section{flex:1;min-height:0}
+.pad-spades .bid{display:grid;grid-template-columns:2fr 3fr;gap:10px;padding:0 5px 8px;align-content:center}
+.pad-spades .bid button{background:var(--tone);color:#161833;font:800 20px system-ui;letter-spacing:0;padding:10px 2px;min-height:50px;border-radius:18px;box-shadow:0 4px #0005;text-transform:none}
+.pad-spades .bid button[aria-pressed]{background:#373655;color:white;border:2px solid var(--tone)}
+.pad-spades .bid button:active{transform:translateY(3px)}
+.pad-spades input{grid-column:1/-1;appearance:none;box-shadow:none;width:100%;height:50px;touch-action:none;background:linear-gradient(to right,var(--tone) var(--fill),#686680 var(--fill)) center/100% 9px no-repeat;border:0;padding:0;margin:0}
+.pad-spades input::-webkit-slider-thumb{appearance:none;width:42px;height:42px;border-radius:50%;background:#181830;border:9px solid var(--tone);box-shadow:0 2px 4px #0009}
+.pad-spades .totals{flex:1;display:grid;align-content:center;white-space:pre;font:bold clamp(20px,4dvh,32px)/1.6 Georgia,serif;color:#ffce71}
+.pad-spades .totals div+div{color:#7aeaf5}
+.pad-spades.final header strong{display:none}
+@media(max-height:460px){
+  .pad-spades{display:grid;grid-template-rows:auto 1fr;grid-template-columns:1fr auto;padding:4px 10px;gap:2px}
+  .pad-spades header{grid-column:1/-1;gap:1px}
+  .pad-spades .bid{width:260px}
+  .pad-spades .totals{grid-column:1/-1;display:flex;align-items:center;justify-content:space-around}
+  .pad-spades.final header{display:none}
+  .pad-spades.final .totals{grid-row:1/-1}
+}

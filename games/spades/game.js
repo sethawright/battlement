@@ -1,8 +1,7 @@
 export const game={
-  soon:true, // Remove this line when the game is playable.
   title:'Spades', category:'cards', players:'4 players', tag:'PARTNERS',
-  min:4, seats:4, bots:true,
-  brief:'Bid with your partner across the table. Spades are always trump.',
-  tip:'Spades are trump  ·  Make your bid with your partner',
-  options:[]
+  min:1, seats:4, bots:true,
+  brief:'Partners sit opposite. Each bid adds to your team’s goal. Bid nil to take none yourself. Bots fill empty seats.',
+  tip:'Follow suit  ·  Spades trump  ·  Ten bags cost 100',
+  options:[{id:'target',label:'Play to',value:300,choices:[[200,'200 points'],[300,'300 points'],[500,'500 points']]}]
 }
