@@ -53,7 +53,7 @@ function play(g,p,card,now){
     g.turn=null
     g.winner=trickWinner(g.trick,g.trump).id
     player(g,g.winner).taken++
-    return change(g,now,1730,['card','point'])
+    return change(g,now,1730,['card','good'])
   }
   g.turn=next(g,p.id)
   return change(g,now,740+g.random()*390,'card')

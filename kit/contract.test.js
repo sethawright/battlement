@@ -52,8 +52,25 @@ test('cards cover the deck and sort by suit',()=>{
   assert.equal(typeof drawCard,'function')
   assert.ok(s.calls.count>500)
 })
+// Unknown sound names fail silently on screen, so play each game on autopilot.
+const palette=new Set([...readFileSync('audio.js','utf8').match(/const cues=\{([\s\S]*?)\n\}/)[1].matchAll(/^  (\w+):/gm)].map(m=>m[1]))
 for(const [id,g] of Object.entries(games)){
   if(!g.module)continue
+  test(g.title+' only asks for sounds the screen can play',async()=>{
+    const {rules}=await import(`../games/${id}/rules.js`)
+    const players=Array.from({length:Math.max(g.min,2)},(_,id)=>({id,name:'P'+id,bot:g.bots!==false})).slice(0,g.seats)
+    const options=Object.fromEntries((g.options??[]).map(o=>[o.id,o.value]))
+    const state=rules.start({players,options,now:0,random:seeded(7)}),heard=new Set()
+    for(let now=0,last;now<300000;now+=50){
+      rules.tick(state,now,()=>true)
+      const {phase,cue}=rules.view(state,null,now)
+      if(cue.id!==last)[cue.sound].flat().forEach(name=>heard.add(name))
+      last=cue.id
+      if(phase==='results')break
+    }
+    assert.ok(heard.size>1)
+    assert.deepEqual([...heard].filter(name=>!palette.has(name)),[])
+  })
   test(g.title+' paints its cover and samples with the TV module loader',async()=>{
     for(const f of ['rules.js','view.js','pad.js','pad.css','frames.js'])assert.ok(existsSync(`games/${id}/${f}`),f)
     const {load,canvas}=native(),view=load(`games/${id}/view.js`)
