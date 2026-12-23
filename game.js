@@ -527,7 +527,7 @@ function screenView(r){
     return
   }
   hide('sea',mode)
-  hide('courtScreen',!mode||r.kind==='chess'||(r.kind==='cribbage'&&r.me!==null))
+  hide('courtScreen',!mode||r.kind==='chess'||(r.me!==null&&(r.kind==='cribbage'||r.kind==='backgammon'&&g.phase!=='results')))
   hide('scores',mode)
   const sweeping=g.phase==='tally'&&r.now<g.sweepStart+wipeMs
   const final=g.phase==='results'

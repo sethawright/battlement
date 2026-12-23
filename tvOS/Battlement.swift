@@ -358,7 +358,7 @@ struct Display: View {
                 }.lineLimit(1).minimumScaleFactor(0.65)
             } else {
                 if state.kind == .backgammon {
-                    Text("White moves from 24 to 1  ·  Blue moves from 1 to 24  ·  Bear off all 15 to win").font(.callout)
+                    Text("Drag a checker on your phone  ·  Lit points show where it can land  ·  Bear off all 15 to win").font(.callout)
                 } else if state.kind == .cribbage {
                     Text(state.manual == true ? "Count hands and the crib on your phone  ·  Pegging is automatic" : "Play on your phone  ·  Go and scoring are automatic").font(.callout)
                 } else if state.kind == .chess {

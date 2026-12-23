@@ -17,12 +17,13 @@ player can add bots. All human players select **Ready**, then the host starts.
 
 Invite another player or add a bot. The opening roll is automatic. The higher
 die starts and both dice are used. White moves from 24 to 1, Blue from 1 to 24.
-Tap a point and a highlighted destination, or choose a move from the list.
-The last number on each button is the die used. Tap **Roll dice** on later turns.
+Drag a checker from a gold-ringed stack to a lit point. You can also tap
+the stack and then the destination. The TV shows the same legal targets.
+Rotate your phone sideways to match the TV layout. Tap **Roll dice** on later turns.
 
 A lone opposing checker can be hit and must re-enter from the bar before
 other checkers move. Once all your checkers are in the final six points,
-choose **Off** moves to bear them off. Each game is a single race without
+drag checkers to **Off** to bear them off. Each game is a single race without
 a doubling cube. Use **Rematch** for another game.
 
 ## Cribbage
@@ -34,7 +35,8 @@ Choose two cards for the dealer’s crib with two players, or one with three or
 four. Tap **Send to crib**. The starter turns up automatically. On your turn,
 tap an enabled card without taking the count past 31. The game handles go,
 scores pegging, then shows each hand in turn and the dealer’s crib last.
-Only your phone receives your unplayed cards.
+Your phone shows your own hand and the current action. Follow the shared pile,
+scores, and other hands on the TV.
 
 The host can choose **Hand counting → Manual** in the lobby. When your hand
 appears, include the starter and enter the total on your phone. Tap **Check

@@ -30,6 +30,30 @@ test('only players can start and score, and a player can reclaim their seat', {t
     client.room=await client.wait(r=>r.code)
     return client
   }
+  await t.test('Backgammon previews only legal active moves and clears the TV on drop',async()=>{
+    const tv=await connect({type:'create',kind:'backgammon'})
+    const join={type:'join',code:tv.room.code,play:true}
+    const pads=[await connect(join),await connect(join)]
+    for(const pad of pads)pad.send({type:'ready'})
+    await tv.wait(r=>r.players.every(p=>p.ready))
+    pads[0].send({type:'start'})
+    const {game}=await tv.wait(r=>r.game)
+    const {turn,step,moves}=game
+    const {from,to}=moves[0]
+    const preview={type:'preview',step,from,to}
+    pads[1-turn].send(preview)
+    pads[turn].send({...preview,to:99})
+    pads[turn].send({...preview,to:null})
+    const selected=await tv.wait(r=>r.game?.preview)
+    assert.deepEqual(selected.game.preview,{from,to:null})
+    pads[turn].send(preview)
+    const hover=await tv.wait(r=>r.game?.preview?.to===to)
+    assert.deepEqual(hover.game.points,game.points)
+    pads[turn].send({type:'checker',step,...moves[0]})
+    const next=await tv.wait(r=>r.game?.step===step+1)
+    assert.equal(next.game.preview,undefined)
+    assert.notDeepEqual(next.game.points,game.points)
+  })
   await t.test('Cribbage sends private cards only to their controller, including reconnects',async()=>{
     const tv=await connect({type:'create',kind:'cribbage'})
     const join={type:'join',code:tv.room.code,play:true}

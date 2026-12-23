@@ -59,5 +59,9 @@ import {startBackgammon,playBackgammonBot} from '../../backgammon.js'
 const back=startBackgammon()
 for(let i=0;i<25;i++){
   if(i%8===0)console.log(JSON.stringify({kind:'backgammon',players:table.slice(0,2),game:back,now:i}))
+  if(i===0){
+    const preview=back.moves[0]
+    console.log(JSON.stringify({kind:'backgammon',players:table.slice(0,2),game:{...back,preview},now:i}))
+  }
   playBackgammonBot(back)
 }

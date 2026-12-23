@@ -1,7 +1,6 @@
-import {paintCrib,cribCover,ranks,suits,pegs} from './crib-view.js'
+import {paintCrib,cribCover,ranks,suits} from './crib-view.js'
 
 const $=id=>document.getElementById(id)
-const face=c=>ranks[c%13]+suits[Math.floor(c/13)]
 const pipRows=[[],[1],[1,1],[1,1,1],[2,2],[2,1,2],[2,2,2],[2,1,2,2],[2,1,2,1,2],[2,2,1,2,2],[2,3,3,2]]
 function mark(parent,style,text){
   const el=document.createElement('span')
@@ -63,16 +62,6 @@ export function cribControls(send){
     const discard=g.phase==='discard'&&need>0
     const play=g.phase==='peg'&&g.turn===me
     if(!discard)selected.clear()
-    $('cribScores').replaceChildren(...g.scores.map((score,i)=>{
-      const el=document.createElement('span')
-      el.style.color=pegs[i]
-      const names=g.seats.filter(s=>s.team===i).map(s=>s.id===r.me?'You':s.name)
-      el.textContent=names.join(' + ')+' · '+score
-      return el
-    }))
-    $('cribOwner').textContent=(me===g.dealer?'Your crib':dealer.name+'’s crib')+
-      (g.starter===null?'':'   ·   Starter '+face(g.starter))
-    $('cribPile').textContent=g.show?'':g.pile.map(face).join('  ')
     const claim=g.phase==='claim'&&g.turn===me
     $('cribClaim').hidden=!claim
     if(!claim)setAnswer('')
@@ -81,16 +70,25 @@ export function cribControls(send){
       send({type:'claim',deal:g.deal,index:g.show.index,points:Number(answer)})
       setAnswer('')
     }
-    $('cribNote').textContent=claim?(g.hint||'Include the starter in your total'):g.note
-    const prompt=discard?'Select '+need+(need===1?' card':' cards')+' for the crib':
-      g.phase==='discard'?'Waiting for discards':play?'Play a card · Count '+g.count:
-      g.phase==='peg'?g.status+' · Count '+g.count:g.status
-    $('cribPrompt').textContent=claim?(g.show.crib?'Count your crib':'Count your hand'):prompt
+    const ownShow=g.show?.seat===me
+    const prompt=discard?'Pick '+need+(need===1?' card':' cards'):
+      g.phase==='discard'?'Waiting for discards':
+      g.phase==='peg'?(play?'Play a card':g.status):
+      claim?(g.show.crib?'Count your crib':'Count your hand'):
+      g.phase==='results'?g.status:ownShow?g.status:'Watch the table'
+    $('cribPrompt').textContent=prompt
+    $('cribNote').textContent=discard?(me===g.dealer?'For your crib':'For '+dealer.name+'’s crib'):
+      g.phase==='peg'?'Count '+g.count+' of 31':
+      claim?(g.hint||'Include the starter'):ownShow?g.note:''
     const submit=$('cribSubmit')
     submit.hidden=!discard
-    submit.disabled=selected.size!==need
+    function selection(){
+      submit.disabled=selected.size!==need
+      submit.textContent=submit.disabled?selected.size+' of '+need+' selected':'Send to crib'
+    }
+    if(discard)selection()
     submit.onclick=()=>send({type:'discard',cards:[...selected],deal:g.deal})
-    const cards=g.show?[...g.show.cards,g.starter]:g.hand
+    const cards=ownShow?[...g.show.cards,g.starter]:g.hand
     $('cribHand').hidden=!cards.length
     $('cribHand').style.setProperty('--step',(cards.length===6?13:cards.length===5?16:20)+'cqw')
     $('cribHand').replaceChildren(...cards.map((c,i)=>{
@@ -102,7 +100,7 @@ export function cribControls(send){
         if(play)return send({type:'play',card:c,deal:g.deal})
         if(!selected.delete(c)&&selected.size<need)selected.add(c)
         b.setAttribute('aria-pressed',selected.has(c))
-        submit.disabled=selected.size!==need
+        selection()
       }
       return b
     }))

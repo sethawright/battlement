@@ -59,15 +59,16 @@
 <div class="bar"><strong id="phase"></strong><strong id="clock"></strong></div>
 <div id="scores"></div><div id="sea"></div><div id="courtScreen" hidden><canvas id="arenaCanvas" width="1296" height="720"></canvas></div>
 <div hidden id="backPad">
-<div id="backPrompt" aria-live="polite"></div>
-<div id="backChoices"></div>
+<div id="backTop"><span id="backSide"></span><span id="backPrompt" aria-live="polite"></span></div>
+<div id="backBoard" role="group" aria-label="Backgammon">
+<button id="backBar"></button>
+</div>
+<div id="backBottom"><span id="backDice"></span><button id="backRoll">Roll dice</button><button id="backOff"></button></div>
+<span hidden id="backGhost"></span>
 </div>
 <div hidden id="cribPad">
-<div id="cribScores"></div>
-<div id="cribOwner"></div>
-<div id="cribPile"></div>
-<div id="cribNote"></div>
 <div id="cribPrompt" aria-live="polite"></div>
+<div id="cribNote"></div>
 <div id="cribHand"></div>
 <button id="cribSubmit">Send to crib</button>
 <div hidden id="cribClaim">

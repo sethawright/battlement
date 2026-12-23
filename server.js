@@ -55,15 +55,17 @@ function send(ws,data){
 const online=p=>!!(p.bot||p.socket)
 const leader=r=>r.players.find(p=>p.socket)
 const active=r=>r.game&&r.game.phase!=='results'
-function broadcast(r){
+function broadcast(r,screensOnly=false){
   const players=r.players.map(({id,name,ready,bot,socket})=>({id,name,ready,bot,online:bot||!!socket}))
   const {bag,...game}=r.game||{}
   const data={code:r.code,kind:r.kind,manual:r.manual,players,leader:leader(r)?.id,gunHP:r.gunHP,rounds:r.rounds,delta:r.delta,
     game:r.game?game:null,now:Date.now()}
   for(const ws of r.clients){
+    if(screensOnly&&ws.player)continue
     const me=ws.player?.id??null
     const view=r.kind==='cribbage'&&r.game?cribView(r.game,me):data.game
-    send(ws,{...data,me,game:view})
+    const preview=me===null&&r.preview
+    send(ws,{...data,me,game:preview?{...view,preview}:view})
   }
 }
 function seat(r,name,bot=false){
@@ -91,7 +93,15 @@ function input(r,p,m,now){
   const realtime=realTime[r.kind]
   if(active(r)){
     if(r.kind==='backgammon'){
+      if(m.type==='preview'){
+        const g=r.game
+        if(g.turn!==p.id||g.phase!=='move'||g.step!==m.step)return
+        if(m.from!==null&&!g.moves.some(x=>x.from===m.from&&(m.to===null||m.to===x.to)))return
+        r.preview=m.from===null?null:{from:m.from,to:m.to}
+        return broadcast(r,true)
+      }
       if(backgammonInput(r.game,p.id,m)){
+        r.preview=null
         r.botTime=now+900
         broadcast(r)
       }
@@ -154,6 +164,7 @@ function leave(ws){
   if(!r)return
   r.clients.delete(ws)
   if(ws.player?.socket===ws){
+    if(r.kind==='backgammon'&&ws.player.id===r.game?.turn)r.preview=null
     ws.player.socket=null
     ws.player.away=Date.now()
   }
