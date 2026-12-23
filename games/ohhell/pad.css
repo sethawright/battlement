@@ -1,0 +1,39 @@
+@import "/kit/hand-pad.css";
+.pad-ohhell{display:flex;flex-direction:column;gap:8px;padding:14px 10px;color:#fff4dc;text-align:center;background:radial-gradient(ellipse at 50% 47%,#972644,#310f2b 83%);font:700 16px/1.2 system-ui;--lift:#ffdc72}
+.pad-ohhell .head{display:grid;gap:7px}
+.pad-ohhell small{margin:0;letter-spacing:.04em;color:#ffdc86;text-transform:uppercase;font:800 14px/1.25 system-ui;white-space:pre}
+.pad-ohhell strong{font:bold clamp(22px,3.6dvh,32px)/1.12 Georgia,serif;overflow-wrap:anywhere}
+.pad-ohhell .head span{font-size:15px;color:#ffd8c3}
+.pad-ohhell section{flex:1;min-height:0}
+.pad-ohhell .solo.handPad .playCard:only-child{--card:min(170px,69cqw,60cqh)!important;font-size:calc(var(--card)*.24)!important}
+.pad-ohhell .solo .cardCorner{width:26%;top:5%;left:6%;transform:none}
+.pad-ohhell .solo .cardBottom{display:block;inset:auto 6% 5% auto;transform:rotate(180deg)}
+.pad-ohhell .solo .cardCenter{display:flex}
+.pad-ohhell .dial{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;justify-items:center;gap:10px;width:min(100%,360px);align-self:center;padding-bottom:6px}
+.pad-ohhell .dial button{background:#541333;color:#ffda80;border:2px solid #ffa963;border-radius:32px;box-shadow:0 4px #200d25;font:800 32px/1 system-ui;padding:5px;min-height:54px}
+.pad-ohhell .dial button:active:enabled{background:#a62c46;box-shadow:none}
+.pad-ohhell .dial output{font:bold 48px/1 Georgia,serif}
+.pad-ohhell .dial .lock{grid-column:1/-1;background:#ffda80;color:#36132d;font-size:21px;border-color:#ffefad;box-shadow:0 4px #c46138}
+.pad-ohhell .dial .lock:active{background:#ffa965}
+.pad-ohhell .summary{display:grid;align-content:center;flex:1;gap:6px;color:#ffdb94;font-size:20px}
+.pad-ohhell .summary div{display:flex;justify-content:space-between;align-items:center;padding:5px 3px;border-bottom:1px solid #ffdb9444;color:#fff4dc;font-size:16px}
+.pad-ohhell .summary b{color:#ffdb94;white-space:pre}
+.pad-ohhell.final strong{display:none}
+@media(max-height:460px){
+  .pad-ohhell{padding:6px 10px;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto minmax(0,1fr);gap:4px}
+  .pad-ohhell .head{grid-column:1/-1;gap:2px}
+  .pad-ohhell .dial{width:210px}
+  .pad-ohhell .summary{grid-column:1/-1;grid-template-columns:1fr 1fr;gap:3px 20px}
+  .pad-ohhell.final .head{display:none}
+  .pad-ohhell.final .summary{grid-row:1/-1}
+}
+.pad-ohhell .dial button{-webkit-tap-highlight-color:transparent}
+@media(min-height:461px) and (max-height:660px){
+  .pad-ohhell{padding:7px 10px;gap:4px}
+  .pad-ohhell .head{gap:4px}
+  .pad-ohhell .summary{gap:2px}
+  .pad-ohhell .summary div{padding:2px 3px}
+}
+@container (max-width:420px){
+  .pad-ohhell .handPad .playCard{--cols:var(--tall-cols);--rows:var(--tall-rows)}
+}
