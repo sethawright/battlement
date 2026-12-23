@@ -14,15 +14,18 @@ function text(c,s,x,y,size,color=cream,max=1200){
 }
 function card(c,id,x,y){
   box(c,x-48,y+6,104,146,'#0d292b')
-  box(c,x-52,y,104,146,cream)
+  box(c,x-53,y-1,106,148,'#7d6546')
+  box(c,x-51,y+1,102,144,cream)
   if(id===null){
     box(c,x-46,y+6,92,134,'#a13b41')
     for(let i=0;i<5;i++)text(c,'◆ ◆ ◆',x,y+27+i*25,18,gold)
     return
   }
   const suit=Math.floor(id/13),color=suit===1||suit===2?'#be323c':ink
-  text(c,ranks[id%13],x,y+60,56,color)
-  text(c,suits[suit],x,y+121,62,color)
+  text(c,ranks[id%13],x-32,y+29,26,color)
+  text(c,suits[suit],x-32,y+50,20,color)
+  text(c,suits[suit],x,y+94,56,color)
+  text(c,ranks[id%13],x+32,y+135,26,color)
 }
 export function cribCover(c){
   box(c,0,0,512,144,'#12524d')
@@ -53,8 +56,9 @@ export function paintCrib(c,{game:g,players}){
     box(c,x-w/2+8,201,w-16,100,active?'#246b5c':'#132e38')
     const offline=!players.find(p=>p.id===s.id)?.online
     text(c,s.name+(s.bot?' · BOT':''),x,242,34,pegs[s.team],w-32)
-    const detail=g.phase==='discard'?(g.remaining[i]===4?'READY':'CHOOSING'):active?'TO PLAY':g.remaining[i]+' LEFT'
-    text(c,(g.dealer===i?'DEALER · ':'')+(offline?'OFFLINE':detail),x,282,24,cream,w-32)
+    const detail=g.phase==='discard'?(g.remaining[i]===4?'READY':'CHOOSING'):active?(g.phase==='claim'?'COUNTING':'TO PLAY'):g.show?'':g.remaining[i]+' LEFT'
+    const badges=[g.dealer===i?'DEALER':'',offline?'OFFLINE':detail]
+    text(c,badges.filter(Boolean).join(' · '),x,282,24,cream,w-32)
   }
   text(c,'STARTER',112,363,26,gold)
   card(c,g.starter,112,388)
@@ -64,13 +68,23 @@ export function paintCrib(c,{game:g,players}){
     text(c,'Send '+(g.seats.length===2?'two cards':'one card')+' to the crib',657,443,43)
     text(c,g.seats[g.dealer].name+' owns the crib',657,502,32,gold)
   }else{
-    text(c,g.show?g.status:'PLAYED CARDS',652,361,30,gold)
-    cards.forEach((id,i)=>card(c,id,652+(i-(cards.length-1)/2)*gap,388))
+    text(c,g.show?g.status:'PLAYED CARDS',652,349,30,gold,830)
+    cards.forEach((id,i)=>{
+      const offset=i-(cards.length-1)/2
+      c.save()
+      c.translate(652+offset*(g.show?99:gap),g.show?459+offset*offset*6:461)
+      if(g.show){
+        c.rotate(offset*.095)
+        c.scale(1.2,1.2)
+      }
+      card(c,id,0,-73)
+      c.restore()
+    })
   }
   text(c,'DEAL '+g.deal,1170,363,26,gold)
   text(c,g.show?'GOAL':'COUNT',1170,433,27)
   text(c,g.show?121:g.count,1170,514,76,gold)
   box(c,0,589,1296,131,ink)
   text(c,g.note,648,644,34,cream,1220)
-  text(c,g.phase==='results'?g.status:'FIRST TO 121',648,693,29,gold)
+  text(c,g.phase==='results'?g.status:g.manual?'MANUAL COUNT · FIRST TO 121':'FIRST TO 121',648,693,29,gold)
 }

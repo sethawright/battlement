@@ -34,16 +34,21 @@ test('only players can start and score, and a player can reclaim their seat', {t
     const tv=await connect({type:'create',kind:'cribbage'})
     const join={type:'join',code:tv.room.code,play:true}
     const a=await connect(join),b=await connect(join)
+    b.send({type:'settings',manual:true})
+    assert.equal((await tv.wait(r=>r.code)).manual,false)
+    a.send({type:'settings',manual:true})
+    await tv.wait(r=>r.manual)
     a.send({type:'ready'})
     b.send({type:'ready'})
     await tv.wait(r=>r.players.every(p=>p.ready))
     const frames=[tv,a,b].map(c=>c.wait(r=>r.game))
     a.send({type:'start'})
     const [screen,one,two]=await Promise.all(frames)
+    assert.equal(screen.game.manual,true)
     assert.equal(screen.game.hand,undefined)
     assert.equal(screen.game.starter,null)
     assert.equal(new Set([...one.game.hand,...two.game.hand]).size,12)
-    const {hand,legal,...publicState}=one.game
+    const {hand,legal,hint,...publicState}=one.game
     assert.deepEqual(publicState,screen.game)
     const again=await connect({...join,token:a.token})
     assert.deepEqual(again.room.game.hand,hand)

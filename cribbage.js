@@ -44,9 +44,9 @@ export function pegScore(cards){
   return points
 }
 const next=(g,i)=>(i+1)%g.seats.length
-export function startCrib(players,first=randomInt(players.length)){
+export function startCrib(players,first=randomInt(players.length),manual=false){
   const seats=players.map(({id,name,bot},i)=>({id,name,bot,team:players.length===4?i%2:i}))
-  const g={seats,dealer:first,deal:0,scores:Array(players.length===4?2:players.length).fill(0)}
+  const g={seats,manual,dealer:first,deal:0,scores:Array(players.length===4?2:players.length).fill(0)}
   deal(g)
   return g
 }
@@ -68,7 +68,8 @@ export function cribView(g,id){
   const seat=g.seats.findIndex(s=>s.id===id)
   if(seat<0)return g
   const hand=privateDeals.get(g).hands[seat]
-  return {...g,hand,legal:g.phase==='peg'&&seat===g.turn?legal(g,hand):[]}
+  const hint=g.phase==='claim'&&g.turn===seat?privateDeals.get(g).hint:null
+  return {...g,hand,hint,legal:g.phase==='peg'&&seat===g.turn?legal(g,hand):[]}
 }
 function award(g,i,points,action){
   const seat=g.seats[i],n=total(points)
@@ -135,6 +136,14 @@ export function cribInput(g,id,m){
   const i=g.seats.findIndex(s=>s.id===id)
   if(i<0||m.deal!==g.deal)return false
   if(g.phase==='discard'&&m.type==='discard')return discard(g,i,m.cards)
+  if(g.phase==='claim'&&m.type==='claim'&&g.turn===i&&m.index===g.show.index){
+    if(!Number.isInteger(m.points)||m.points<0||m.points>29)return false
+    const points=scoreHand(g.show.cards,g.starter,g.show.crib)
+    if(m.points!==total(points)){
+      privateDeals.get(g).hint=m.points<total(points)?'Too low. Count again.':'Too high. Count again.'
+    }else finishCount(g,points)
+    return true
+  }
   if(g.phase==='peg'&&m.type==='play')return play(g,i,m.card)
   return false
 }
@@ -148,11 +157,21 @@ function reveal(g){
   const crib=index===g.seats.length
   const i=crib?g.dealer:(g.dealer+1+index)%g.seats.length
   const cards=crib?d.crib.slice().sort((a,b)=>rank(a)-rank(b)):d.kept[i]
-  const points=scoreHand(cards,g.starter,crib)
-  g.show={index,cards}
-  const title=crib?'Crib':'Hand'
+  g.show={index,cards,crib,seat:i}
+  d.hint=null
+  if(g.manual&&!g.seats[i].bot){
+    g.phase='claim'
+    g.turn=i
+    g.status=g.seats[i].name+' counts '+(crib?'the crib':'their hand')
+    g.note='Include the starter · Enter the total on your phone'
+  }else finishCount(g,scoreHand(cards,g.starter,crib))
+}
+function finishCount(g,points){
+  g.phase='count'
+  g.turn=null
+  const title=g.show.crib?'Crib':'Hand'
   g.status=title+' · '+total(points)+' points'
-  award(g,i,points,title)
+  award(g,g.show.seat,points,title)
 }
 function botDiscard(hand){
   // Compare keeps against a sample of possible starters, without looking

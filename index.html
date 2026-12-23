@@ -70,6 +70,13 @@
 <div id="cribPrompt" aria-live="polite"></div>
 <div id="cribHand"></div>
 <button id="cribSubmit">Send to crib</button>
+<div hidden id="cribClaim">
+<div id="cribKeys"></div>
+<div class="row">
+<button id="cribClear" class="outline">Clear</button>
+<button id="cribCheck" disabled>Check count</button>
+</div>
+</div>
 </div>
 <div hidden id="chessScreen">
 <canvas id="chessCanvas" width="688" height="688" aria-hidden="true"></canvas>
@@ -88,7 +95,14 @@
 <small id="identity"></small><h2 id="message"></h2>
 <div id="standby">
 <label><input id="keyboard" type="checkbox">Show game here · Keyboard</label><p id="brief"></p><div id="crew"></div>
-<div id="settings"><div id="siegeSettings"><div class="row">
+<div id="settings">
+<label hidden id="cribSettings">Hand counting
+<select id="cribMode">
+<option value="auto">Automatic</option>
+<option value="manual">Manual · Count your own</option>
+</select>
+</label>
+<div id="siegeSettings"><div class="row">
 <select id="rounds" aria-label="Game length"><option value="7">7 rounds</option><option value="3">3 rounds</option></select>
 <select id="layout" aria-label="Layout for three"><option value="">3P · Twin Streams</option><option value="delta">3P · Three Rivers</option></select></div>
 <label for="durability">Cannon destruction</label>

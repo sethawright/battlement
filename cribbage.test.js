@@ -55,3 +55,47 @@ for(const n of [2,3,4]){
     assert.equal(advanceCrib(g),false)
   })
 }
+
+for(const n of [2,3,4]){
+  test(n+' seats count in order, retry privately and score each hand and crib once',()=>{
+    const g=startCrib(seats.slice(0,n).map(s=>({...s,bot:false})),0,true)
+    for(const {id} of g.seats){
+      assert.ok(cribInput(g,id,{type:'discard',deal:1,cards:cribView(g,id).hand.slice(4)}))
+    }
+    while(g.phase==='peg'){
+      const id=g.seats[g.turn].id
+      assert.ok(cribInput(g,id,{type:'play',deal:1,card:cribView(g,id).legal[0]}))
+    }
+    for(let index=0;index<=n;index++){
+      assert.ok(advanceCrib(g))
+      assert.equal(g.phase,'claim')
+      assert.equal(g.turn,index===n?0:(index+1)%n)
+      assert.equal(g.show.crib,index===n)
+      const {id,team}=g.seats[g.turn]
+      const other=g.seats[(g.turn+1)%n].id
+      const before=g.scores.slice()
+      const points=Object.values(scoreHand(g.show.cards,g.starter,index===n)).reduce((a,b)=>a+b,0)
+      const claim={type:'claim',index,deal:1,points}
+      assert.equal(advanceCrib(g),false)
+      assert.equal(cribInput(g,other,claim),false)
+      assert.equal(cribInput(g,id,{...claim,index:index-1}),false)
+      for(const invalid of [-1,30,2.5,null,'0'])assert.equal(cribInput(g,id,{...claim,points:invalid}),false)
+      assert.ok(cribInput(g,id,{...claim,points:points?0:1}))
+      assert.match(cribView(g,id).hint,/Too (low|high)/)
+      assert.equal(cribView(g,other).hint,null)
+      assert.equal(cribView(g,null).hint,undefined)
+      assert.deepEqual(g.scores,before)
+      assert.ok(cribInput(g,id,claim))
+      assert.equal(cribInput(g,id,claim),false)
+      before[team]+=points
+      assert.deepEqual(g.scores,before)
+    }
+    advanceCrib(g)
+    assert.equal(g.deal,2)
+  })
+}
+test('manual mode counts bot hands and bot cribs automatically',()=>{
+  const g=startCrib(seats.slice(0,2),0,true)
+  while(g.deal===1)assert.ok(advanceCrib(g))
+  assert.equal(g.phase,'discard')
+})

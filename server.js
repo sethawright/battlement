@@ -45,7 +45,7 @@ function create(kind='battlement'){
   const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ'
   let code
   do {code=Array.from({length:4},()=>alphabet[randomInt(alphabet.length)]).join('')} while(rooms.has(code))
-  const room={code,kind,players:[],clients:new Set(),game:null,gunHP:defaultGunHP,rounds:7,delta:true}
+  const room={code,kind,players:[],clients:new Set(),game:null,manual:false,gunHP:defaultGunHP,rounds:7,delta:true}
   rooms.set(code,room)
   return room
 }
@@ -58,7 +58,7 @@ const active=r=>r.game&&r.game.phase!=='results'
 function broadcast(r){
   const players=r.players.map(({id,name,ready,bot,socket})=>({id,name,ready,bot,online:bot||!!socket}))
   const {bag,...game}=r.game||{}
-  const data={code:r.code,kind:r.kind,players,leader:leader(r)?.id,gunHP:r.gunHP,rounds:r.rounds,delta:r.delta,
+  const data={code:r.code,kind:r.kind,manual:r.manual,players,leader:leader(r)?.id,gunHP:r.gunHP,rounds:r.rounds,delta:r.delta,
     game:r.game?game:null,now:Date.now()}
   for(const ws of r.clients){
     const me=ws.player?.id??null
@@ -83,7 +83,7 @@ function scheduleChessBot(r){
   },650).unref()
 }
 function updateCrib(r,now){
-  r.nextCrib=now+(r.game.phase==='count'?(r.game.show?4500:1800):1050)
+  r.nextCrib=r.game.phase==='claim'?Infinity:now+(r.game.phase==='count'?(r.game.show?4500:1800):1050)
   broadcast(r)
 }
 function input(r,p,m,now){
@@ -116,6 +116,7 @@ function input(r,p,m,now){
   }
   if(m.type==='ready')p.ready=!p.ready
   if(p===leader(r)){
+    if(r.kind==='cribbage'&&m.type==='settings'&&!r.game)r.manual=m.manual===true
     if(r.kind==='battlement'&&m.type==='settings'&&!r.game){
       r.rounds=m.rounds===3?3:7
       r.delta=!!m.delta
@@ -134,7 +135,7 @@ function input(r,p,m,now){
     if(m.type==='start'&&r.players.length>=game.min&&r.players.every(q=>online(q)&&q.ready)){
       if(r.kind==='battlement'&&r.game)r.players.push(r.players.shift())
       if(r.kind==='cribbage'){
-        r.game=startCrib(r.players)
+        r.game=startCrib(r.players,undefined,r.manual)
         r.nextCrib=now+1050
       }else if(r.kind==='backgammon'){
         r.game=startBackgammon()

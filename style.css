@@ -53,7 +53,7 @@ label input{width:auto;min-height:22px;accent-color:var(--gold)}
 #actions{margin-top:14px}
 #actions button{height:14dvh;min-height:56px;font-size:32px}
 #cue{position:absolute;top:5%;font-size:clamp(18px,3.2dvh,26px);pointer-events:none}
-#track #fire{width:clamp(80px,17dvh,142px);aspect-ratio:1;padding:0;border-radius:50%;font-size:clamp(22px,4dvh,32px);background:var(--player);border:3px solid #ffffff85;box-shadow:inset 0 -6px #0003,0 0 0 5px #080915;transform:none;filter:none}
+#track #fire{width:clamp(80px,17dvh,142px);aspect-ratio:1;padding:0;border-radius:50%;font-size:clamp(22px,4dvh,32px);background:var(--player);border:3px solid #ffffff85;box-shadow:inset 0 -6px #0003,0 0 0 5px #080915;transform:none;filter:none;-webkit-tap-highlight-color:transparent}
 #track #fire.pressed{box-shadow:inset 0 5px #0004,0 0 0 5px #fff9}
 #actions[hidden]{display:none!important}
 .reverse #controls,.reverse #actions{flex-direction:row-reverse}
@@ -239,30 +239,52 @@ body:has(#chessScreen:not([hidden])) :is(#phase,#clock){font-size:clamp(20px,5vw
 html.in-game body:has(#cribPad:not([hidden]),#backPad:not([hidden])){touch-action:pan-y}
 body:has(#cribPad:not([hidden])) main{max-width:700px;overflow:auto;touch-action:pan-y}
 body:has(#cribPad:not([hidden])) :is(#clock,#phase){font-size:clamp(21px,5vw,32px)}
-#cribPad{background:#103f3e;padding:12px;margin-top:10px;border:2px solid #49817b;overflow-wrap:anywhere}
+
 #cribScores{display:flex;justify-content:space-around;gap:8px;font:24px/1.1 var(--display);background:#10182b;padding:12px 5px}
 #cribScores span{min-width:0}
 #cribOwner,#cribPrompt{font:clamp(23px,5vw,32px)/1.1 var(--display);color:var(--gold);margin:14px auto}
 #cribPile{font:bold clamp(20px,5vw,28px) system-ui}
 #cribNote{font-size:16px;padding:6px 0}
-#cribHand{display:flex;gap:5px;justify-content:center;padding:9px 0}
-#cribHand button{flex:1;max-width:94px;background:#fff4d6;box-shadow:0 4px #887b62;font:bold clamp(19px,5vw,34px) system-ui;letter-spacing:0;height:clamp(72px,13dvh,130px);padding:0;color:#142236;border:0;border-radius:6px}
-#cribHand button.red{color:#bc303b}
-#cribHand button[aria-pressed=true]{transform:translateY(-9px);background:#ffda78;outline:3px solid #e59c37}
-#cribSubmit{margin:12px auto 6px}
-@media(max-width:470px){
-  #cribHand:has(button:nth-child(5)){display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px}
-  #cribHand button{max-width:none;font-size:26px;height:clamp(56px,10dvh,90px)}
-}
-@media(max-height:550px){
-  #cribPad{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px}
-  #cribScores,#cribHand{grid-column:1/-1}
-  #cribOwner,#cribPrompt{margin:auto}
-  #cribSubmit{margin:0}
-}
 #backHost strong{font-size:11cqw;color:#fff2d1;text-shadow:0 .7cqw #b6774a,0 1.4cqw #10182b}
 body:has(#backPad:not([hidden])) main{max-width: min(800px,95vw,100dvh);overflow:auto;touch-action:pan-y}
 body:has(#backPad:not([hidden])) :is(#phase,#clock){font-size:clamp(21px,5vw,32px)}
 #backPrompt{font:clamp(22px,4dvh,32px)/1 var(--display);margin:16px auto 10px;color:var(--gold)}
 #backChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:10px 7px;padding:4px 3px 8px}
 #backChoices button{font-size:22px;padding:6px 2px;letter-spacing:0}
+
+#cribSettings{display:grid;gap:6px;margin:12px auto;color:var(--gold);font:23px var(--display)}
+#cribPad{padding:12px;margin-top:10px;overflow-wrap:anywhere;background:radial-gradient(ellipse at 50% 40%,#1e6858,#0e3935 85%);border:2px solid #bb9156;border-radius:12px}
+#cribScores{border-radius:6px}
+#cribOwner,#cribPrompt{margin:9px auto}
+#cribNote{padding:2px 0;line-height:1.25}
+#cribHand{container-type:inline-size;display:flex;justify-content:center;align-items:flex-start;max-width:460px;width:100%;margin:0 auto;padding:0}
+#cribHand button{position:relative;flex:none;width:var(--step);height:48cqw;background:none;color:#191e32;box-shadow:none;border:0;padding:0;letter-spacing:0;opacity:1;transform:none;filter:none;-webkit-tap-highlight-color:transparent}
+#cribHand button:last-child{width:26cqw}
+#cribHand .cardFace{position:absolute;pointer-events:auto;top:6cqw;left:0;width:26cqw;height:36cqw;transform-origin:bottom center;transform:translateY(var(--drop)) rotate(var(--angle));transition:transform .14s ease-out;background:linear-gradient(140deg,#fffef7,#fff1d6);border-radius:2cqw;box-shadow:0 1cqw 2cqw #03211d85,inset 0 0 0 1px #ac957c;font:bold 6.1cqw/.92 Georgia,serif}
+#cribHand .red{color:#ba2939}
+#cribHand .blocked .cardFace{filter:brightness(.68)}
+#cribHand button[aria-pressed=true] .cardFace{transform:translateY(calc(var(--drop) - 5cqw)) rotate(var(--angle));background:#ffe79e;outline:3px solid #ffbf39}
+.corner{position:absolute;left:1cqw;top:1.8cqw;width:7cqw;white-space:pre}
+.corner.bottom{inset:auto 1cqw 1.8cqw auto;transform:rotate(180deg)}
+.pips{position:absolute;inset:6cqw 5cqw;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;font-size:4.7cqw}
+.pipRow{width:100%;display:flex;justify-content:space-evenly}
+.pipRow:only-child{font-size:13cqw}
+.royal{font-size:16cqw}
+.starterTag{position:absolute;bottom:-2cqw;left:0;right:0;margin:auto;width:22cqw;font:5cqw/1.1 var(--display);color:var(--ink);background:var(--gold);border-radius:1cqw}
+#cribSubmit{margin:10px auto 6px}
+#cribKeys{display:grid;grid-template-columns:repeat(5,1fr);gap:9px 6px;margin:8px 0 12px}
+#cribClaim{padding-bottom:6px}
+#cribClaim button{min-height:42px;font-size:24px;padding:6px}
+#cribClear{width:32%}
+@media(max-height:700px){
+  #cribScores{font-size:20px;padding:6px 4px}
+  #cribOwner,#cribPrompt{margin:5px auto;font-size:22px}
+  #cribHand{max-width:320px}
+}
+@media(orientation:landscape) and (max-height:550px){
+  body:has(#cribPad:not([hidden])) #tv>.bar{display:none}
+  #cribPad{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px}
+  #cribScores{grid-column:1/-1}
+  #cribHand{grid-row:2/7;grid-column:1}
+  #cribOwner,#cribPrompt,#cribSubmit{margin:auto}
+}

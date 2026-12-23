@@ -82,6 +82,7 @@ struct Snapshot: Decodable {
         }
     }
 
+    let manual: Bool?
     let kind: ArcadeGame?
     let code: String
     let now: Double

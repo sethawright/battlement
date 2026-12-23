@@ -36,6 +36,12 @@ tap an enabled card without taking the count past 31. The game handles go,
 scores pegging, then shows each hand in turn and the dealer’s crib last.
 Only your phone receives your unplayed cards.
 
+The host can choose **Hand counting → Manual** in the lobby. When your hand
+appears, include the starter and enter the total on your phone. Tap **Check
+count**. A private hint lets you retry a high or low answer. The dealer counts
+the crib separately. Pegging and bot scoring stay automatic. The default is
+**Automatic** and rematches keep the selected mode.
+
 ## Chess
 
 Join with one phone and tap **+ Add bot** or invite a second player. Each human taps **Ready**. The host taps **Start game**.

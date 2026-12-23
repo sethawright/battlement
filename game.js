@@ -147,6 +147,7 @@ for(const id of ['reverse','contrast','still']){
   $(id).onchange()
 }
 for(const id of ['start','ready','bot'])$(id).onclick=()=>send({type:id})
+$('cribMode').onchange=()=>send({type:'settings',manual:$('cribMode').value==='manual'})
 $('rounds').onchange=$('layout').onchange=$('durability').onchange=()=>send({type:'settings',gunHP:+$('durability').value,rounds:+$('rounds').value,delta:!!$('layout').value})
 function roster(r,id,edit=false){
   $(id).replaceChildren(...r.players.map(p=>{
@@ -204,7 +205,9 @@ function controller(r,p){
   document.body.classList.toggle('playing',playing)
   if(!playing){
     txt('message',config.title+' lobby')
-    txt('brief',config.brief)
+    txt('brief',config.brief+(r.kind==='cribbage'?(r.manual?' Count your hand and crib. Pegging is automatic.':' Hands and crib are counted automatically.'):''))
+    hide('cribSettings',r.kind!=='cribbage')
+    $('cribMode').value=r.manual?'manual':'auto'
     roster(r,'crew',leader)
     hide('settings',!leader);hide('siegeSettings',!!arcade[r.kind]);hide('bot',r.players.length>=config.seats)
     $('durability').value=r.gunHP
@@ -513,7 +516,7 @@ function screenView(r){
     txt('address',url.host)
     txt('stage',r.players.length+' / '+config.seats+' PLAYERS')
     if(mode){
-      txt('title',config.title)
+      txt('title',config.title+(r.kind==='cribbage'?(r.manual?' · Manual count':' · Auto count'):''))
       roster(r,'roster')
       txt('hint',config.brief+(r.kind==='chess'?'':' Invite players or add bots.'))
       return
@@ -537,7 +540,7 @@ function screenView(r){
   }else if(r.kind==='cribbage'){
     txt('phase','Cribbage · Deal '+g.deal)
     txt('clock',r.me===null?g.status:'Goal 121')
-    txt('tip',r.me===null?'Play on your phone · Go and scoring are automatic':'')
+    txt('tip',r.me===null?(g.manual?'Count hands and the crib on your phone · Pegging is automatic':'Play on your phone · Go and scoring are automatic'):'')
   }else if(r.kind==='chess'){
     txt('phase',r.me===null?'Chess':r.me===g.white?'You · White':'You · Black')
     txt('clock',g.status)

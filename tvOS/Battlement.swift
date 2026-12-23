@@ -321,7 +321,7 @@ struct Display: View {
                     }
                 }.frame(width: 510)
             }.font(.system(size: 34, design: .rounded))
-            Text(crib ? "Join with 2–4 players or add bots. With four, seats 1 and 3 play against 2 and 4." : duel ? "Invite a friend or tap Add bot on your phone. Tap Ready, then start the game." : sky ? "Invite a rival or add a bot. Both riders ready up, then the host starts." : court ? "Fill four seats with players or bots. Everyone taps Ready, then the host starts the game." : "The first captain can add bots. Everyone taps Ready, then the captain starts the game.")
+            Text(crib ? (state.manual == true ? "Manual counting  ·  Count your own hand and your crib. Seats 1 and 3 team up with four players." : "Automatic counting  ·  The host can switch to manual on their phone. With four, seats 1 and 3 team up.") : duel ? "Invite a friend or tap Add bot on your phone. Tap Ready, then start the game." : sky ? "Invite a rival or add a bot. Both riders ready up, then the host starts." : court ? "Fill four seats with players or bots. Everyone taps Ready, then the host starts the game." : "The first captain can add bots. Everyone taps Ready, then the captain starts the game.")
                 .font(.callout)
             HStack(spacing: 46) {
                 Button("Rooms & sound", action: configure)
@@ -360,7 +360,7 @@ struct Display: View {
                 if state.kind == .backgammon {
                     Text("White moves from 24 to 1  ·  Blue moves from 1 to 24  ·  Bear off all 15 to win").font(.callout)
                 } else if state.kind == .cribbage {
-                    Text("Play on your phone  ·  Go and scoring are automatic").font(.callout)
+                    Text(state.manual == true ? "Count hands and the crib on your phone  ·  Pegging is automatic" : "Play on your phone  ·  Go and scoring are automatic").font(.callout)
                 } else if state.kind == .chess {
                     Text("Tap a piece on your phone, then a highlighted square.").font(.callout)
                 } else if state.kind == .skytilt {
