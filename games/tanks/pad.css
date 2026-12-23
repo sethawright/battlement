@@ -1,0 +1,54 @@
+.pad-tanks .console{
+  height:100%;padding:12px;display:grid;gap:10px;touch-action:none;
+  grid-template-rows:42px minmax(0,1fr) 54px 92px 54px 80px;
+  background:linear-gradient(#293454,#11162b);font-weight:800
+}
+.pad-tanks .orders,.pad-tanks .drive span{align-self:center;font-size:18px}
+.pad-tanks .orders{font:30px/1 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pad-tanks .yourTurn{color:var(--gold)}
+.pad-tanks .scope{
+  min-height:0;display:flex;flex-direction:column;justify-content:center;
+  background:radial-gradient(ellipse at bottom,#253956,#0c1224);border-radius:18px;
+  box-shadow:inset 0 3px 8px #030616;border:2px solid #42516e
+}
+.pad-tanks canvas{display:block;width:100%;height:0;flex:1;min-height:0;max-height:60vw;cursor:crosshair;touch-action:none}
+.pad-tanks .readout{color:var(--player);font:28px/1 var(--display);padding-top:6px;white-space:pre}
+.pad-tanks .fine,.pad-tanks .tray,.pad-tanks .drive{display:flex;gap:6px;justify-content:space-between}
+.pad-tanks button{
+  flex:1;min-height:0;padding:0;font:26px/1 var(--display);letter-spacing:0;
+  background:linear-gradient(#384970,#24314e);border:2px solid #576789;border-radius:11px;
+  color:var(--paper);box-shadow:0 4px #070d1c;touch-action:none
+}
+.pad-tanks button:disabled{opacity:.56}
+.pad-tanks .tray button{display:grid;justify-items:center;align-content:center;gap:2px;font-size:21px}
+.pad-tanks svg{width:28px;height:28px}
+.pad-tanks .tray b{font:20px/1 var(--display)}
+.pad-tanks button[aria-pressed=true]{background:var(--gold);color:#141932;border-color:#fff3b6}
+.pad-tanks .drive button{max-width:24%;font:22px system-ui}
+.pad-tanks .trigger{position:relative;background:linear-gradient(#ff795d,#ce3949);color:white;border-color:#ffae80;font-size:34px}
+.pad-tanks .trigger:disabled{background:#343855;border-color:#596183}
+.pad-tanks .trigger:after{content:'';position:absolute;bottom:3px;left:3%;width:0;height:6px;background:#fff2ab;border-radius:5px}
+.pad-tanks .trigger.charging:after{width:94%;transition:width .55s linear}
+@media(max-height:700px){
+  .pad-tanks .console{gap:7px;padding:6px 8px 10px;grid-template-rows:29px minmax(0,1fr) 40px 70px 40px 52px}
+  .pad-tanks .tray button{font-size:18px;gap:0}
+  .pad-tanks svg{width:23px;height:23px}
+  .pad-tanks .orders,.pad-tanks .readout{font-size:24px}
+  .pad-tanks .drive span{font-size:16px}
+}
+@media(orientation:landscape) and (max-height:510px){
+  .pad-tanks .console{grid-template-columns:1fr 1fr;grid-template-rows:28px 1fr 42px 42px 54px}
+  .pad-tanks .orders{grid-column:1}
+  .pad-tanks .scope{grid-column:1;grid-row:2/6}
+  .pad-tanks .tray{grid-column:2;grid-row:1/3}
+}
+.pad-tanks .summary{
+  height:100%;background:radial-gradient(#34466c,#11172c);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:8px;font-weight:700
+}
+.pad-tanks .summary canvas{width:auto;flex:none;height:45%;max-height:220px}
+.pad-tanks .summary strong{font:42px/1 var(--display);color:var(--player)}
+@media(max-height:450px){
+  .pad-tanks .summary{flex-direction:row;gap:22px}
+  .pad-tanks .summary canvas{height:75%}
+}
