@@ -9,8 +9,21 @@ player can add bots. All human players select **Ready**, then the host starts.
 | Battlement | 2–3 | Defend your forts and outscore the other captains. |
 | Crosscourt | 4 | Keep the ball off your edge and be the last paddle standing. |
 | Skytilt | 2 | Meet your rival in midair and score from above. |
+| Backgammon | 1–2 | Bring all 15 checkers home and bear them off first. |
 | Cribbage | 2–4 | Peg and count hands to reach 121. |
 | Chess | 1–2 | Checkmate the opposing king. |
+
+## Backgammon
+
+Invite another player or add a bot. The opening roll is automatic. The higher
+die starts and both dice are used. White moves from 24 to 1, Blue from 1 to 24.
+Tap a point and a highlighted destination, or choose a move from the list.
+The last number on each button is the die used. Tap **Roll dice** on later turns.
+
+A lone opposing checker can be hit and must re-enter from the bar before
+other checkers move. Once all your checkers are in the final six points,
+choose **Off** moves to bear them off. Each game is a single race without
+a doubling cube. Use **Rematch** for another game.
 
 ## Cribbage
 

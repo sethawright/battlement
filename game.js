@@ -1,3 +1,4 @@
+import {backControls} from './back-controls.js'
 import {cribControls} from './crib-controls.js'
 import {chessControls} from './chess-controls.js'
 import {resultAction,rebuildMs,scoreFrame,wipeMs,phases,colors,symbols,key,xy,compare,owner} from './rules.js'
@@ -16,7 +17,7 @@ courtArt($('courtArt'))
 skyCover($('skyArt').getContext('2d'))
 let socket,session=JSON.parse(sessionStorage.room||'null'),state,ip,aim,drag
 const send=data=>{if(socket?.readyState===1)socket.send(JSON.stringify(data))}
-const arcade={cribbage:cribControls(send),chess:chessControls(send),crosscourt:courtControls(send),skytilt:skyControls(send)}
+const arcade={backgammon:backControls(send),cribbage:cribControls(send),chess:chessControls(send),crosscourt:courtControls(send),skytilt:skyControls(send)}
 function resetArcade(){
   for(const mode of Object.values(arcade))mode.reset()
   $('slider').hidden=$('flight').hidden=true
@@ -80,7 +81,7 @@ function connect(){
     $('home').hidden=true
     $('exit').hidden=false
     const me=data.players.find(p=>p.id===data.me)
-    const tabletop=data.kind==='chess'||data.kind==='cribbage'
+    const tabletop=['backgammon','chess','cribbage'].includes(data.kind)
     $('keyboard').parentElement.hidden=tabletop
     $('pad').hidden=!me||tabletop&&!!data.game
     const laptop=me&&data.game&&(tabletop||$('keyboard').checked)
@@ -528,7 +529,12 @@ function screenView(r){
   const sweeping=g.phase==='tally'&&r.now<g.sweepStart+wipeMs
   const final=g.phase==='results'
   hide('replay',!final||r.me===null)
-  if(r.kind==='cribbage'){
+  if(r.kind==='backgammon'){
+    txt('phase',r.me===null?'Backgammon':r.me?'You · Blue':'You · White')
+    txt('clock',g.status)
+    txt('tip',r.me===null?'White moves 24 to 1 · Blue moves 1 to 24 · Bear off all 15 to win':
+      (r.me?'1 → 24':'24 → 1')+' · Off '+g.off[r.me]+'/15 · '+g.note)
+  }else if(r.kind==='cribbage'){
     txt('phase','Cribbage · Deal '+g.deal)
     txt('clock',r.me===null?g.status:'Goal 121')
     txt('tip',r.me===null?'Play on your phone · Go and scoring are automatic':'')

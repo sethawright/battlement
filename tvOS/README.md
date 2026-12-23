@@ -12,11 +12,11 @@ The Mac runs the existing game server and must stay awake during play.
 3. Open `Battlement.xcodeproj` in Xcode. Select the Battlement target, choose
    your team under Signing & Capabilities and select the paired TV as the
    destination. Run the app on tvOS 17 or later and allow local network access.
-4. Choose **Battlement**, **Crosscourt**, **Skytilt**, **Chess**, or **Cribbage** to create a room. The display connects to `SethMini.local:3211`. Press Play/Pause and select
+4. Choose **Battlement**, **Crosscourt**, **Skytilt**, **Chess**, **Cribbage**, or **Backgammon** to create a room. The display connects to `SethMini.local:3211`. Press Play/Pause and select
    Server settings to change the address. If phones cannot resolve the hostname, use the Mac's LAN
    address and port. The QR code uses the same address.
 5. Scan the QR code on each phone. The first captain can add bots. Once all
-   players are ready, the captain starts the match. Crosscourt requires four players and Skytilt requires two. Bots count toward both totals. For Chess, invite a second player or tap **+ Add bot** on your phone. Tap a piece and then a highlighted destination on your phone. Cribbage uses 2–4 seats, with partners in alternating seats for four.
+   players are ready, the captain starts the match. Crosscourt requires four players and Skytilt requires two. Bots count toward both totals. For Chess or Backgammon, invite a second player or tap **+ Add bot** on your phone. Use the highlighted destinations on your phone. Backgammon also lists legal moves below the board. Cribbage uses 2–4 seats, with partners in alternating seats for four.
 
 The display uses the bundled rules and board painter from the repository.
 Rebuild it when those scripts change. The lobby is quiet. Music and effects start
@@ -33,7 +33,7 @@ Run from this directory with Xcode and Node installed.
 
 - `sh Tests/render.sh` renders sample matches and saves preview images.
 - `sh Tests/connect.sh SethMini.local:3211` creates temporary rooms on the
-  running server and checks controls, rendering and reconnection for all four games.
+  running server and checks controls, rendering and reconnection for all six games.
 
 These tests exercise the renderer and network client. Check the SwiftUI layout
 and scan the QR code on the target TV before a demo.

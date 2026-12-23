@@ -236,7 +236,7 @@ body:has(#chessScreen:not([hidden])) :is(#phase,#clock){font-size:clamp(20px,5vw
 
 @media(min-width:1080px){.cabinets{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #cribHost strong{font-size:13cqw;color:#fff4d6;text-shadow:0 .7cqw #be8036,0 1.4cqw #10182b}
-html.in-game body:has(#cribPad:not([hidden])){touch-action:pan-y}
+html.in-game body:has(#cribPad:not([hidden]),#backPad:not([hidden])){touch-action:pan-y}
 body:has(#cribPad:not([hidden])) main{max-width:700px;overflow:auto;touch-action:pan-y}
 body:has(#cribPad:not([hidden])) :is(#clock,#phase){font-size:clamp(21px,5vw,32px)}
 #cribPad{background:#103f3e;padding:12px;margin-top:10px;border:2px solid #49817b;overflow-wrap:anywhere}
@@ -260,3 +260,9 @@ body:has(#cribPad:not([hidden])) :is(#clock,#phase){font-size:clamp(21px,5vw,32p
   #cribOwner,#cribPrompt{margin:auto}
   #cribSubmit{margin:0}
 }
+#backHost strong{font-size:11cqw;color:#fff2d1;text-shadow:0 .7cqw #b6774a,0 1.4cqw #10182b}
+body:has(#backPad:not([hidden])) main{max-width: min(800px,95vw,100dvh);overflow:auto;touch-action:pan-y}
+body:has(#backPad:not([hidden])) :is(#phase,#clock){font-size:clamp(21px,5vw,32px)}
+#backPrompt{font:clamp(22px,4dvh,32px)/1 var(--display);margin:16px auto 10px;color:var(--gold)}
+#backChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:10px 7px;padding:4px 3px 8px}
+#backChoices button{font-size:22px;padding:6px 2px;letter-spacing:0}

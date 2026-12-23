@@ -3,16 +3,16 @@ import Foundation
 import CoreGraphics
 
 enum ArcadeGame: String, Decodable, CaseIterable {
-    case battlement, crosscourt, skytilt, chess, cribbage
+    case battlement, crosscourt, skytilt, chess, cribbage, backgammon
     var title: String { rawValue.capitalized }
     var capacity: Int {
         switch self {
         case .battlement: return 3
         case .crosscourt, .cribbage: return 4
-        case .skytilt, .chess: return 2
+        case .skytilt, .chess, .backgammon: return 2
         }
     }
-    var seats: String { self == .cribbage ? "2–4 players" : self == .chess ? "1–2 players" : self == .battlement ? "2–3 players" : "\(capacity) players" }
+    var seats: String { self == .cribbage ? "2–4 players" : (self == .chess || self == .backgammon) ? "1–2 players" : self == .battlement ? "2–3 players" : "\(capacity) players" }
 }
 
 struct Snapshot: Decodable {

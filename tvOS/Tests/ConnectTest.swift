@@ -112,5 +112,22 @@ import Foundation
         client.connect(to: host)
         try await waitFor { client.snapshot?.game?.status == "Black to move" && client.image != nil }
         print("Chess verified two controllers, rendering, move and reconnection.")
+        for kind in [ArcadeGame.cribbage, .backgammon] {
+            client.leave()
+            client.connect(to: host, creating: kind)
+            try await waitFor { client.snapshot?.kind == kind }
+            let room = client.snapshot!.code
+            let controller = URLSession.shared.webSocketTask(with: Room.endpoint(host)!)
+            defer { controller.cancel(with: .goingAway, reason: nil) }
+            controller.resume()
+            try await controller.send(.string(#"{"type":"join","play":true,"code":"\#(room)"}"#))
+            for command in ["bot","ready","start"] {
+                try await controller.send(.string(#"{"type":"\#(command)"}"#))
+            }
+            try await waitFor { client.image != nil && client.snapshot?.game?.status != nil }
+            client.connect(to: host)
+            try await waitFor { client.snapshot?.code == room && client.image != nil }
+            print("\(kind.title) verified room creation, bot seat, rendering and reconnection.")
+        }
     }
 }

@@ -22,6 +22,7 @@
 		000000000000000000000044 /* ../sky-view.js in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000045 /* ../sky-view.js */; };
 		000000000000000000000046 /* ../chess-view.js in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000047 /* ../chess-view.js */; };
 		000000000000000000000048 /* ../crib-view.js in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000049 /* ../crib-view.js */; };
+		000000000000000000000050 /* ../back-view.js in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000051 /* ../back-view.js */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -42,6 +43,7 @@
 		000000000000000000000045 /* ../sky-view.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "../sky-view.js"; sourceTree = "<group>"; };
 		000000000000000000000047 /* ../chess-view.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "../chess-view.js"; sourceTree = "<group>"; };
 		000000000000000000000049 /* ../crib-view.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "../crib-view.js"; sourceTree = "<group>"; };
+		000000000000000000000051 /* ../back-view.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "../back-view.js"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -62,6 +64,7 @@
 				000000000000000000000045 /* ../sky-view.js */,
 				000000000000000000000047 /* ../chess-view.js */,
 				000000000000000000000049 /* ../crib-view.js */,
+				000000000000000000000051 /* ../back-view.js */,
 				000000000000000000000042 /* ../crosscourt.js */,
 				000000000000000000000036 /* ../audio.js */,
 				000000000000000000000035 /* Score.js */,
@@ -140,6 +143,7 @@
 				000000000000000000000044 /* ../sky-view.js in Resources */,
 				000000000000000000000046 /* ../chess-view.js in Resources */,
 				000000000000000000000048 /* ../crib-view.js in Resources */,
+				000000000000000000000050 /* ../back-view.js in Resources */,
 				000000000000000000000040 /* ../crosscourt.js in Resources */,
 				000000000000000000000032 /* ../audio.js in Resources */,
 				000000000000000000000031 /* Score.js in Resources */,

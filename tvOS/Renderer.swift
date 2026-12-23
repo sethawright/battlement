@@ -133,6 +133,7 @@ actor Renderer {
         let rules = try module("rules.js")
         let view = try module("view.js")
         let court = try module("crosscourt.js") + "\n" + module("court-view.js")
+        let back = try module("back-view.js")
         let crib = try module("crib-view.js")
         let chess = try module("chess-view.js")
         let sky = try module("sky-view.js")
@@ -140,6 +141,10 @@ actor Renderer {
         let program = """
         \(rules)
         ;(() => {
+          const { paintBack, backCover } = (() => {
+            \(back)
+            return {paintBack, backCover}
+          })()
           const { paintCrib, cribCover } = (() => {
             \(crib)
             return {paintCrib, cribCover}

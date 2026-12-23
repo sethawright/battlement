@@ -1,3 +1,4 @@
+import {startBackgammon,backgammonInput,playBackgammonBot} from './backgammon.js'
 import {startCrib,cribView,cribInput,advanceCrib} from './cribbage.js'
 import {startChess,chessInput,chooseChessMove} from './chess-game.js'
 import {startSky,fly,tickSky} from './skytilt.js'
@@ -18,7 +19,7 @@ const realTime={
   crosscourt:{start:startCourt,input:movePaddle,tick:tickCourt},
   skytilt:{start:startSky,input:fly,tick:tickSky}
 }
-const files = new Map(['crib-view.js','crib-controls.js','chess-view.js','chess-controls.js','skytilt.js','sky-view.js','sky-controls.js','games.js','crosscourt.js','court-view.js','court-controls.js','index.html','panorama.js','audio.js','game.js','style.css','view.js','rules.js'].map(f =>
+const files = new Map(['back-view.js','back-controls.js','crib-view.js','crib-controls.js','chess-view.js','chess-controls.js','skytilt.js','sky-view.js','sky-controls.js','games.js','crosscourt.js','court-view.js','court-controls.js','index.html','panorama.js','audio.js','game.js','style.css','view.js','rules.js'].map(f =>
   ['/'+f, [readFileSync(f), f.endsWith('js')?'application/javascript':f.endsWith('css')?'text/css':'text/html']]))
 files.set('/jersey.woff2',[readFileSync('node_modules/@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2'),'font/woff2'])
 files.set('/phaser.js',[readFileSync('node_modules/phaser/dist/phaser.min.js'),'application/javascript'])
@@ -89,6 +90,13 @@ function input(r,p,m,now){
   const game=games[r.kind]
   const realtime=realTime[r.kind]
   if(active(r)){
+    if(r.kind==='backgammon'){
+      if(backgammonInput(r.game,p.id,m)){
+        r.botTime=now+900
+        broadcast(r)
+      }
+      return
+    }
     if(r.kind==='cribbage'){
       if(cribInput(r.game,p.id,m))updateCrib(r,now)
       return
@@ -128,6 +136,9 @@ function input(r,p,m,now){
       if(r.kind==='cribbage'){
         r.game=startCrib(r.players)
         r.nextCrib=now+1050
+      }else if(r.kind==='backgammon'){
+        r.game=startBackgammon()
+        r.botTime=now+1000
       }else if(r.kind==='chess')r.game=startChess(r.players,r.game?.white)
       else if(realtime)r.game=realtime.start(r.players,now)
       else r.game=start(r.players,r.rounds,r.delta,now,r.game?.winners??[],r.gunHP)
@@ -206,6 +217,14 @@ setInterval(()=>{
     if(!r.clients.size&&now-r.empty>300000){rooms.delete(r.code);continue}
     const count=r.players.length
     if(!r.game)r.players=r.players.filter(p=>online(p)||now-p.away<20000)
+    if(active(r)&&r.kind==='backgammon'){
+      if(r.clients.size&&now>=r.botTime&&r.players.some(p=>p.bot&&p.id===r.game.turn)){
+        playBackgammonBot(r.game)
+        r.botTime=now+900
+        broadcast(r)
+      }
+      continue
+    }
     if(active(r)&&r.kind==='cribbage'){
       if(r.clients.size&&now>=r.nextCrib){
         if(advanceCrib(r.game))updateCrib(r,now)

@@ -46,10 +46,12 @@ class Canvas {
 }
 
 function render(surface, message) {
+  if(message==="backgammon")return backCover(new Canvas(surface))
   if(message==="cribbage")return cribCover(new Canvas(surface))
   if(message==="chess")return chessCover(new Canvas(surface))
   if(message==="")return skyCover(new Canvas(surface))
   const state = JSON.parse(message)
+  if(state.kind==="backgammon")return paintBack(new Canvas(surface),state)
   if(state.kind==="cribbage")return paintCrib(new Canvas(surface),state)
   if(state.kind==="chess")return paintChess(new Canvas(surface),state)
   if(state.kind==="skytilt")return paintSky(new Canvas(surface),state)

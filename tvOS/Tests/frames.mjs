@@ -54,3 +54,10 @@ for(let i=0;i<25;i++){
   if([0,10,21,24].includes(i))console.log(JSON.stringify({kind:'cribbage',players:table,game:crib,now:i}))
   advanceCrib(crib)
 }
+
+import {startBackgammon,playBackgammonBot} from '../../backgammon.js'
+const back=startBackgammon()
+for(let i=0;i<25;i++){
+  if(i%8===0)console.log(JSON.stringify({kind:'backgammon',players:table.slice(0,2),game:back,now:i}))
+  playBackgammonBot(back)
+}
