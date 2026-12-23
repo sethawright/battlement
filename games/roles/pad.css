@@ -1,0 +1,39 @@
+.pad-roles .garden{height:100%;display:flex;flex-direction:column;gap:10px;padding:12px;background:radial-gradient(ellipse at bottom,#713e63,#242248 56%,#0f122c);color:#fff5db;text-align:center;font:600 17px/1.3 system-ui;container-type:size}
+.pad-roles nav,.pad-roles .actions{display:flex;gap:9px;justify-content:center}
+.pad-roles button{padding:5px;min-height:46px;border-radius:16px;background:#383667;border:2px solid #7a75b1;color:#fff5db;font:750 16px/1.1 system-ui;letter-spacing:0;text-transform:none;box-shadow:0 4px #11132b;touch-action:none;overflow-wrap:anywhere}
+.pad-roles .badge{border-color:#ffc563;color:#ffda80;flex:1.5}
+.pad-roles .book{flex:1}
+.pad-roles section{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.pad-roles strong{font:800 clamp(21px,6cqh,32px)/1.1 system-ui;color:#ffda80;overflow-wrap:anywhere}
+.pad-roles small{font-size:clamp(14px,3.5cqh,19px);overflow-wrap:anywhere}
+.pad-roles .actions:empty:after{content:'✧   ☾   ✧';color:#ffda80;font-size:clamp(18px,9cqh,64px)}
+.pad-roles .actions button{min-height:clamp(48px,16cqh,106px);font-size:clamp(17px,4.4cqh,25px)}
+.pad-roles .choose{flex-direction:column;min-height:0;max-height:530px;flex:1}
+.pad-roles .wings{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;min-height:0;flex:1;grid-auto-rows:1fr}
+.pad-roles .wings button{min-height:0;font-size:clamp(13px,4.2cqw,18px)}
+.pad-roles .actions .confirm{min-height:48px;background:#ffcd6e;color:#221332;border-color:#ffe3b3}
+.pad-roles .seat[aria-pressed=true],.pad-roles .yes,.pad-roles .poll{background:#78f3cf;color:#0d203b;border-color:#cdfbf5}
+.pad-roles .no{background:#ff94a7;border-color:#ffbbc6;color:#321935}
+.pad-roles .spark{position:relative;border-radius:60px;border-color:#ffcf60;background:#181731;color:#ffdf96;white-space:pre}
+.pad-roles .held:after{content:'';position:absolute;left:3%;bottom:8%;height:5px;border-radius:4px;background:#ffda80;animation:moonwick .85s linear forwards}
+@keyframes moonwick{from{width:0}to{width:94%}}
+.pad-roles .left{background:linear-gradient(90deg,#7d497a,#181731 60%)}
+.pad-roles .right{background:linear-gradient(270deg,#7d497a,#181731 60%)}
+.pad-roles aside,.pad-roles article{position:absolute;inset:0;background:#15152e;padding:18px;white-space:pre-line;overflow-wrap:anywhere;overflow:auto}
+.pad-roles aside{display:grid;align-content:center;pointer-events:none;color:#ffda80;font-size:clamp(17px,5cqh,25px)}
+.pad-roles .close{position:sticky;top:0;margin-bottom:10px}
+.pad-roles p{text-align:left;border-top:1px solid #736697;padding-top:10px}
+@container (height < 365px){
+  .pad-roles section{gap:6px}
+  .pad-roles .wings{grid-template-columns:repeat(5,1fr)}
+  .pad-roles .wings button{font-size:14px}
+  .pad-roles .actions:empty:after{display:none}
+}
+.pad-roles canvas{width:min(42cqw,27cqh);align-self:center;flex:none;margin-bottom:2cqh}
+.pad-roles .seat{border-radius:28px 12px;background:linear-gradient(130deg,#484575,#272853)}
+.pad-roles .seat:nth-child(even){border-radius:12px 28px}
+.pad-roles .seat[aria-pressed=true]{background:#78f3cf}
+.pad-roles .held{display:flex;align-items:center;justify-content:center;word-spacing:11cqw}
+@container (height < 365px){
+  .pad-roles canvas{display:none}
+}
