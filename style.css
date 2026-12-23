@@ -156,7 +156,7 @@ html.in-game body{position:fixed;inset:0;touch-action:none;padding:env(safe-area
 /* Host selection and direct room links */
 #picker h1{font:clamp(50px,7vw,80px)/.95 var(--display);text-transform:uppercase;margin:0;text-shadow:0 4px #813c39,0 7px #100f18}
 #picker p{max-width:none;margin:12px auto 28px}
-main:has(#picker:not([hidden])){width:min(1280px,94%)}
+main:has(#home:not([hidden]) #picker:not([hidden])){width:min(1280px,94%)}
 .cabinets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 #skyHost strong{color:#fff9d8;text-shadow:0 .6cqw #ef9e48,0 1.3cqw #2a495f,0 1.9cqw #121b32,0 0 2cqw #0e2444}
 .cabinet{padding:6px;background:#111623;border:2px solid #858ca4;box-shadow:0 0 0 4px #10101c,0 8px #080b14;transition:transform .15s}
