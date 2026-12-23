@@ -117,7 +117,7 @@ struct Display: View {
             }.padding(.horizontal, 20).focusSection()
             ScrollViewReader { reader in
                 ScrollView(.vertical, showsIndicators: false) {
-                    LazyVStack(alignment: .leading, spacing: 30) {
+                    VStack(alignment: .leading, spacing: 30) {
                         ForEach(ArcadeGame.categories) { category in
                             shelf(category).id(category.id)
                         }
