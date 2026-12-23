@@ -27,6 +27,7 @@
 		000000000000000000000062 /* ../games.js in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000063 /* ../games.js */; };
 		000000000000000000000064 /* ../games in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000065 /* ../games */; };
 		000000000000000000000066 /* ../kit in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000067 /* ../kit */; };
+		000000000000000000000070 /* RemoteTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000071 /* RemoteTest.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -52,7 +53,27 @@
 		000000000000000000000063 /* ../games.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "../games.js"; sourceTree = "<group>"; };
 		000000000000000000000065 /* ../games */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "../games"; sourceTree = "<group>"; };
 		000000000000000000000067 /* ../kit */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "../kit"; sourceTree = "<group>"; };
+		000000000000000000000071 /* RemoteTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/RemoteTest.swift; sourceTree = "<group>"; };
+		000000000000000000000072 /* RemoteTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RemoteTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXContainerItemProxy section */
+		000000000000000000000073 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000000000005;
+			remoteInfo = Battlement;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		000000000000000000000074 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 000000000000000000000005 /* Battlement */;
+			targetProxy = 000000000000000000000073 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		000000000000000000000007 /* Frameworks */ = {
@@ -89,6 +110,7 @@
 				00000000000000000000000F /* ../rules.js */,
 				000000000000000000000010 /* ../assets/battlement.png */,
 				000000000000000000000011 /* Info.plist */,
+				000000000000000000000071 /* RemoteTest.swift */,
 				000000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -97,6 +119,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000004 /* Battlement.app */,
+				000000000000000000000072 /* RemoteTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -121,6 +144,22 @@
 			productReference = 000000000000000000000004 /* Battlement.app */;
 			productType = "com.apple.product-type.application";
 		};
+		000000000000000000000075 /* RemoteTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000076 /* Build configuration list for PBXNativeTarget "RemoteTests" */;
+			buildPhases = (
+				000000000000000000000077 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				000000000000000000000074 /* PBXTargetDependency */,
+			);
+			name = RemoteTests;
+			productName = RemoteTests;
+			productReference = 000000000000000000000072 /* RemoteTests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -142,6 +181,7 @@
 			projectRoot = "";
 			targets = (
 				000000000000000000000005 /* Battlement */,
+				000000000000000000000075 /* RemoteTests */,
 			);
 		};
 /* End PBXProject section */
@@ -181,6 +221,14 @@
 				000000000000000000000014 /* Battlement.swift in Sources */,
 				000000000000000000000015 /* Renderer.swift in Sources */,
 				000000000000000000000016 /* Room.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000077 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000070 /* RemoteTest.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -241,6 +289,32 @@
 			};
 			name = Release;
 		};
+		000000000000000000000078 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sethawright.battlement.tv.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "appletvos appletvsimulator";
+				TARGETED_DEVICE_FAMILY = 3;
+				TEST_TARGET_NAME = Battlement;
+			};
+			name = Debug;
+		};
+		000000000000000000000079 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sethawright.battlement.tv.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "appletvos appletvsimulator";
+				TARGETED_DEVICE_FAMILY = 3;
+				TEST_TARGET_NAME = Battlement;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -258,6 +332,15 @@
 			buildConfigurations = (
 				00000000000000000000002B /* Debug */,
 				00000000000000000000002C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000076 /* Build configuration list for PBXNativeTarget "RemoteTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000078 /* Debug */,
+				000000000000000000000079 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
