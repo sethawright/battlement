@@ -9,7 +9,19 @@ player can add bots. All human players select **Ready**, then the host starts.
 | Battlement | 2–3 | Defend your forts and outscore the other captains. |
 | Crosscourt | 4 | Keep the ball off your edge and be the last paddle standing. |
 | Skytilt | 2 | Meet your rival in midair and score from above. |
+| Cribbage | 2–4 | Peg and count hands to reach 121. |
 | Chess | 1–2 | Checkmate the opposing king. |
+
+## Cribbage
+
+Use two to four seats, including bots. Two or three players score individually.
+With four, seats 1 and 3 play against 2 and 4. First to 121 wins.
+
+Choose two cards for the dealer’s crib with two players, or one with three or
+four. Tap **Send to crib**. The starter turns up automatically. On your turn,
+tap an enabled card without taking the count past 31. The game handles go,
+scores pegging, then shows each hand in turn and the dealer’s crib last.
+Only your phone receives your unplayed cards.
 
 ## Chess
 

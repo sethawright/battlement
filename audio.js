@@ -184,6 +184,11 @@ export function sound(r,prev,clock,preparing){
   if(!ctx||!enabled.checked||ctx.state!=='running')return
   const g=r.game,old=prev?.game
   if(!g){pattern='';return}
+  if(r.kind==='cribbage'){
+    if(g.phase==='results'&&old?.phase!=='results')bugle([60,64,67,72])
+    else if(g.note!==old?.note)note(effects,ctx.currentTime,430,.18,.08,'triangle',240)
+    return
+  }
   if(r.kind==='chess'){
     if(g.phase==='results'&&old?.phase!=='results')bugle([60,64,67,72])
     else if(g.last&&g.last.san!==old?.last?.san)note(effects,ctx.currentTime,540,.25,.1,'triangle',210)

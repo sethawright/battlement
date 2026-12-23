@@ -30,6 +30,7 @@ struct Display: View {
     @State private var needsResume = false
     @State private var picking = true
     @FocusState private var focusedGame: ArcadeGame?
+    @State private var cribArt: CGImage?
     @State private var chessArt: CGImage?
     @State private var skyArt: CGImage?
     private static let siegeArt = Bundle.main.url(forResource: "battlement", withExtension: "png")
@@ -68,9 +69,9 @@ struct Display: View {
         .preferredColorScheme(.dark)
         .task {
             guard skyArt == nil, let resources = Bundle.main.resourceURL else { return }
-            (skyArt, chessArt) = await Task.detached { () -> (CGImage?, CGImage?) in
-                guard let renderer = try? Renderer(resources: resources) else { return (nil,nil) }
-                return (try? await renderer.cover(), try? await renderer.cover("chess"))
+            (skyArt, chessArt, cribArt) = await Task.detached { () -> (CGImage?, CGImage?, CGImage?) in
+                guard let renderer = try? Renderer(resources: resources) else { return (nil,nil,nil) }
+                return (try? await renderer.cover(), try? await renderer.cover("chess"), try? await renderer.cover("cribbage"))
             }.value
         }
         .onChange(of: phase, initial: true) { old, value in
@@ -99,10 +100,10 @@ struct Display: View {
     }
 
     private var gamePicker: some View {
-        VStack(spacing: 48) {
+        VStack(spacing: 24) {
             Text("GAME ROOM").font(.headline).tracking(8).foregroundStyle(gold)
             Text("Choose a game").font(.system(size: 78, weight: .bold, design: .rounded))
-            HStack(spacing: 36) {
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(430), spacing: 32), count: 3), spacing: 28) {
                 ForEach(ArcadeGame.allCases, id: \.self) { game in
                     Button {
                         picking = false
@@ -110,7 +111,7 @@ struct Display: View {
                     } label: {
                         VStack(spacing: 0) {
                             cover(game)
-                                .frame(width: 392, height: 392 * 144 / 512)
+                                .frame(width: 430, height: 430 * 144 / 512)
                                 .clipped()
                             HStack {
                                 Text(game.title).font(.headline.bold())
@@ -119,7 +120,7 @@ struct Display: View {
                             }.lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 22)
                                 .frame(height: 88)
                         }
-                        .frame(width: 392)
+                        .frame(width: 430)
                         .background(Color(red: 0.12, green: 0.14, blue: 0.23))
                         .foregroundStyle(cream)
                         .clipShape(RoundedRectangle(cornerRadius: 18))
@@ -181,6 +182,14 @@ struct Display: View {
 
     @ViewBuilder private func cover(_ game: ArcadeGame) -> some View {
         switch game {
+        case .cribbage:
+            ZStack {
+                if let cribArt {
+                    Image(decorative: cribArt, scale: 1).resizable().interpolation(.none)
+                }
+                Text("CRIBBAGE").font(.system(size: 46, weight: .black, design: .rounded))
+                    .foregroundStyle(cream).shadow(color: ink, radius: 2, y: 5)
+            }.aspectRatio(512.0/144, contentMode: .fit).frame(maxWidth: 1280)
         case .chess:
             ZStack {
                 if let chessArt {
@@ -268,11 +277,12 @@ struct Display: View {
 
     private func lobby(_ state: Snapshot) -> some View {
         let court = state.kind == .crosscourt
+        let crib = state.kind == .cribbage
         let chess = state.kind == .chess
         let sky = state.kind == .skytilt
         let count = (state.kind ?? .battlement).capacity
-        let palette: [Color] = court ? [.pink,.cyan,gold,.mint] : teams
-        let labels = court ? ["↓","↑","←","→"] : ["◆","▲","●"]
+        let palette: [Color] = court ? [.pink,.cyan,gold,.mint] : teams + [.mint]
+        let labels = court ? ["↓","↑","←","→"] : ["◆","▲","●","■"]
         return VStack(spacing: 32) {
             cover(state.kind ?? .battlement).frame(maxHeight: 250)
             HStack(alignment: .center, spacing: 56) {
@@ -285,12 +295,12 @@ struct Display: View {
                 }
                 Divider().frame(height: 270)
                 VStack(alignment: .leading, spacing: 24) {
-                    Text(chess ? "\(state.players.count) / 2 PLAYERS   ·   CHESS" : sky ? "\(state.players.count) / 2 RIDERS   ·   FIRST TO 5" : court ? "\(state.players.count) / 4 PLAYERS   ·   3 LIVES" : "\(state.players.count) / 3 CAPTAINS   ·   \(state.rounds) ROUNDS")
+                    Text(crib ? "\(state.players.count) / 4   ·   FIRST TO 121" : chess ? "\(state.players.count) / 2 PLAYERS   ·   CHESS" : sky ? "\(state.players.count) / 2 RIDERS   ·   FIRST TO 5" : court ? "\(state.players.count) / 4 PLAYERS   ·   3 LIVES" : "\(state.players.count) / 3 CAPTAINS   ·   \(state.rounds) ROUNDS")
                         .font(.headline).foregroundStyle(gold)
                     ForEach(0..<count, id: \.self) { id in
                         HStack {
-                            Text(labels[id]).foregroundStyle(palette[id])
-                            if let player = state.players.first(where: { $0.id == id }) {
+                            Text(crib ? String(id + 1) : labels[id]).foregroundStyle(palette[id])
+                            if let player = crib ? state.players.dropFirst(id).first : state.players.first(where: { $0.id == id }) {
                                 Text(player.name).bold().lineLimit(1)
                                 Spacer()
                                 Text(!player.online ? "Offline" : player.bot == true ? "Bot" :
@@ -302,7 +312,7 @@ struct Display: View {
                     }
                 }.frame(width: 510)
             }.font(.system(size: 34, design: .rounded))
-            Text(chess ? "Invite a friend or tap Add bot on your phone. Tap Ready, then start the game." : sky ? "Invite a rival or add a bot. Both riders ready up, then the host starts." : court ? "Fill four seats with players or bots. Everyone taps Ready, then the host starts the game." : "The first captain can add bots. Everyone taps Ready, then the captain starts the game.")
+            Text(crib ? "Join with 2–4 players or add bots. With four, seats 1 and 3 play against 2 and 4." : chess ? "Invite a friend or tap Add bot on your phone. Tap Ready, then start the game." : sky ? "Invite a rival or add a bot. Both riders ready up, then the host starts." : court ? "Fill four seats with players or bots. Everyone taps Ready, then the host starts the game." : "The first captain can add bots. Everyone taps Ready, then the captain starts the game.")
                 .font(.callout)
             HStack(spacing: 46) {
                 Button("Rooms & sound", action: configure)
@@ -314,7 +324,9 @@ struct Display: View {
     private func battlefield(_ state: Snapshot, _ game: Snapshot.Game, _ image: CGImage) -> some View {
         VStack(spacing: 14) {
             HStack {
-                if state.kind == .chess {
+                if state.kind == .cribbage {
+                    Text("CRIBBAGE").foregroundStyle(gold)
+                } else if state.kind == .chess {
                     Text("CHESS").foregroundStyle(gold)
                 } else if state.kind == .skytilt {
                     Text("SKYTILT").foregroundStyle(gold)
@@ -342,7 +354,9 @@ struct Display: View {
                     }
                 }.lineLimit(1).minimumScaleFactor(0.65)
             } else {
-                if state.kind == .chess {
+                if state.kind == .cribbage {
+                    Text("Play on your phone  ·  Go and scoring are automatic").font(.callout)
+                } else if state.kind == .chess {
                     Text("Tap a piece on your phone, then a highlighted square.").font(.callout)
                 } else if state.kind == .skytilt {
                     Text("Flap to climb  ·  Strike from above  ·  First to five wins").font(.callout)

@@ -46,3 +46,11 @@ for(const move of ['f2f3','e7e5','g2g4','d8h4']){
   chessInput(chess,chess.turn,{type:'move',move})
   console.log(JSON.stringify({kind:'chess',code:'DEMO',players:pilots,now:0,me:null,game:chess}))
 }
+
+import {startCrib,advanceCrib} from '../../cribbage.js'
+const table=players.map(p=>({...p,online:true}))
+const crib=startCrib(table)
+for(let i=0;i<25;i++){
+  if([0,10,21,24].includes(i))console.log(JSON.stringify({kind:'cribbage',players:table,game:crib,now:i}))
+  advanceCrib(crib)
+}

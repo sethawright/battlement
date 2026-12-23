@@ -30,6 +30,24 @@ test('only players can start and score, and a player can reclaim their seat', {t
     client.room=await client.wait(r=>r.code)
     return client
   }
+  await t.test('Cribbage sends private cards only to their controller, including reconnects',async()=>{
+    const tv=await connect({type:'create',kind:'cribbage'})
+    const join={type:'join',code:tv.room.code,play:true}
+    const a=await connect(join),b=await connect(join)
+    a.send({type:'ready'})
+    b.send({type:'ready'})
+    await tv.wait(r=>r.players.every(p=>p.ready))
+    const frames=[tv,a,b].map(c=>c.wait(r=>r.game))
+    a.send({type:'start'})
+    const [screen,one,two]=await Promise.all(frames)
+    assert.equal(screen.game.hand,undefined)
+    assert.equal(screen.game.starter,null)
+    assert.equal(new Set([...one.game.hand,...two.game.hand]).size,12)
+    const {hand,legal,...publicState}=one.game
+    assert.deepEqual(publicState,screen.game)
+    const again=await connect({...join,token:a.token})
+    assert.deepEqual(again.room.game.hand,hand)
+  })
   await t.test('Skytilt accepts two riders, isolates inputs and supports rejoining',async()=>{
     const tv=await connect({type:'create',kind:'skytilt'})
     const join={type:'join',code:tv.room.code,play:true}

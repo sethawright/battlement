@@ -1,3 +1,4 @@
+import {cribControls} from './crib-controls.js'
 import {chessControls} from './chess-controls.js'
 import {resultAction,rebuildMs,scoreFrame,wipeMs,phases,colors,symbols,key,xy,compare,owner} from './rules.js'
 import {sound,unlockAudio,silence} from './audio.js'
@@ -15,7 +16,7 @@ courtArt($('courtArt'))
 skyCover($('skyArt').getContext('2d'))
 let socket,session=JSON.parse(sessionStorage.room||'null'),state,ip,aim,drag
 const send=data=>{if(socket?.readyState===1)socket.send(JSON.stringify(data))}
-const arcade={chess:chessControls(send),crosscourt:courtControls(send),skytilt:skyControls(send)}
+const arcade={cribbage:cribControls(send),chess:chessControls(send),crosscourt:courtControls(send),skytilt:skyControls(send)}
 function resetArcade(){
   for(const mode of Object.values(arcade))mode.reset()
   $('slider').hidden=$('flight').hidden=true
@@ -79,10 +80,10 @@ function connect(){
     $('home').hidden=true
     $('exit').hidden=false
     const me=data.players.find(p=>p.id===data.me)
-    const chess=data.kind==='chess'
-    $('keyboard').parentElement.hidden=chess
-    $('pad').hidden=!me||chess&&!!data.game
-    const laptop=me&&data.game&&(chess||$('keyboard').checked)
+    const tabletop=data.kind==='chess'||data.kind==='cribbage'
+    $('keyboard').parentElement.hidden=tabletop
+    $('pad').hidden=!me||tabletop&&!!data.game
+    const laptop=me&&data.game&&(tabletop||$('keyboard').checked)
     $('tv').hidden=!!me&&!laptop
     document.body.classList.toggle('laptop',!!laptop)
     document.body.classList.toggle('playing',!!me&&!!data.game)
@@ -117,7 +118,7 @@ $('full').hidden=!document.fullscreenEnabled
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 const txt=(id,s)=>{if($(id).textContent!==s)$(id).textContent=s}
 const hide=(id,flag)=>$(id).hidden=!!flag
-const label=p=>symbols[p.id]+' '+p.name
+const label=p=>(symbols[p.id]??'■')+' '+p.name
 const preparing=r=>r.game.phase==='battle'&&r.now<r.game.fireAt
 const clock=r=>Math.max(0,Math.ceil(((preparing(r)?r.game.fireAt:r.game.until)-r.now)/1000))
 $('keyboard').checked=localStorage.keyboard===undefined?matchMedia('(pointer:fine)').matches:localStorage.keyboard==='true'
@@ -150,8 +151,8 @@ function roster(r,id,edit=false){
   $(id).replaceChildren(...r.players.map(p=>{
     const el=document.createElement('div')
     const court=r.kind==='crosscourt'
-    el.style.color=(court?neon:colors)[p.id]
-    el.textContent=(court?edges[p.id]+' · '+p.name:label(p))+(p.bot?' · BOT':'')+(!p.online?' · offline':p.ready?' ✓':' …')
+    el.style.color=(court?neon:colors)[p.id]??'#89ebc1'
+    el.textContent=(r.kind==='cribbage'?(r.players.indexOf(p)+1)+' · '+p.name:court?edges[p.id]+' · '+p.name:label(p))+(p.bot?' · BOT':'')+(!p.online?' · offline':p.ready?' ✓':' …')
     if(edit&&p.bot){
       const remove=document.createElement('button')
       remove.className='mini outline'
@@ -193,7 +194,7 @@ function controller(r,p){
       aim=b.aim?{...b.aim}:{x,y}
     }
   }
-  const tint=(paddle?neon:colors)[p.id]
+  const tint=(paddle?neon:colors)[p.id]??'#89ebc1'
   $('pad').style.setProperty('--player',tint)
   $('identity').style.color=tint
   txt('identity',r.code+' / '+(paddle?edges[p.id]+' · '+p.name:label(p))+(g?' / '+scoreFrame(g,b,r.now).total+' pts · '+g.round+'/'+g.rounds:''))
@@ -522,12 +523,16 @@ function screenView(r){
     return
   }
   hide('sea',mode)
-  hide('courtScreen',!mode||r.kind==='chess')
+  hide('courtScreen',!mode||r.kind==='chess'||(r.kind==='cribbage'&&r.me!==null))
   hide('scores',mode)
   const sweeping=g.phase==='tally'&&r.now<g.sweepStart+wipeMs
   const final=g.phase==='results'
   hide('replay',!final||r.me===null)
-  if(r.kind==='chess'){
+  if(r.kind==='cribbage'){
+    txt('phase','Cribbage · Deal '+g.deal)
+    txt('clock',r.me===null?g.status:'Goal 121')
+    txt('tip',r.me===null?'Play on your phone · Go and scoring are automatic':'')
+  }else if(r.kind==='chess'){
     txt('phase',r.me===null?'Chess':r.me===g.white?'You · White':'You · Black')
     txt('clock',g.status)
     const names=r.players.map(p=>(p.id===g.white?'White · ':'Black · ')+p.name+(p.bot?' (bot)':p.online?'':' (offline)'))
@@ -546,7 +551,7 @@ function screenView(r){
     txt('tip',instructions[g.phase])
   }
   if(final){
-    const rank=r.kind==='chess'?{title:g.status}:mode?{title:r.players.find(p=>p.id===g.winner).name+' wins!'}:standings(g)
+    const rank=g.status?{title:g.status}:mode?{title:r.players.find(p=>p.id===g.winner).name+' wins!'}:standings(g)
     const captain=r.players.find(p=>p.id===r.leader)
     const waiting=r.players.filter(p=>!p.ready||!p.online)
     const action=resultAction(r)

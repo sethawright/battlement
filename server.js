@@ -1,3 +1,4 @@
+import {startCrib,cribView,cribInput,advanceCrib} from './cribbage.js'
 import {startChess,chessInput,chooseChessMove} from './chess-game.js'
 import {startSky,fly,tickSky} from './skytilt.js'
 import {games} from './games.js'
@@ -17,7 +18,7 @@ const realTime={
   crosscourt:{start:startCourt,input:movePaddle,tick:tickCourt},
   skytilt:{start:startSky,input:fly,tick:tickSky}
 }
-const files = new Map(['chess-view.js','chess-controls.js','skytilt.js','sky-view.js','sky-controls.js','games.js','crosscourt.js','court-view.js','court-controls.js','index.html','panorama.js','audio.js','game.js','style.css','view.js','rules.js'].map(f =>
+const files = new Map(['crib-view.js','crib-controls.js','chess-view.js','chess-controls.js','skytilt.js','sky-view.js','sky-controls.js','games.js','crosscourt.js','court-view.js','court-controls.js','index.html','panorama.js','audio.js','game.js','style.css','view.js','rules.js'].map(f =>
   ['/'+f, [readFileSync(f), f.endsWith('js')?'application/javascript':f.endsWith('css')?'text/css':'text/html']]))
 files.set('/jersey.woff2',[readFileSync('node_modules/@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2'),'font/woff2'])
 files.set('/phaser.js',[readFileSync('node_modules/phaser/dist/phaser.min.js'),'application/javascript'])
@@ -58,7 +59,11 @@ function broadcast(r){
   const {bag,...game}=r.game||{}
   const data={code:r.code,kind:r.kind,players,leader:leader(r)?.id,gunHP:r.gunHP,rounds:r.rounds,delta:r.delta,
     game:r.game?game:null,now:Date.now()}
-  for(const ws of r.clients)send(ws,{...data,me:ws.player?.id??null})
+  for(const ws of r.clients){
+    const me=ws.player?.id??null
+    const view=r.kind==='cribbage'&&r.game?cribView(r.game,me):data.game
+    send(ws,{...data,me,game:view})
+  }
 }
 function seat(r,name,bot=false){
   const id=Array.from({length:games[r.kind].seats},(_,i)=>i).find(n=>!r.players.some(p=>p.id===n))
@@ -76,10 +81,18 @@ function scheduleChessBot(r){
     if(r.game===g&&chessInput(g,id,{type:'move',move}))broadcast(r)
   },650).unref()
 }
+function updateCrib(r,now){
+  r.nextCrib=now+(r.game.phase==='count'?(r.game.show?4500:1800):1050)
+  broadcast(r)
+}
 function input(r,p,m,now){
   const game=games[r.kind]
   const realtime=realTime[r.kind]
   if(active(r)){
+    if(r.kind==='cribbage'){
+      if(cribInput(r.game,p.id,m))updateCrib(r,now)
+      return
+    }
     if(r.kind==='chess'){
       if(chessInput(r.game,p.id,m)){
         broadcast(r)
@@ -112,7 +125,12 @@ function input(r,p,m,now){
     }
     if(m.type==='start'&&r.players.length>=game.min&&r.players.every(q=>online(q)&&q.ready)){
       if(r.kind==='battlement'&&r.game)r.players.push(r.players.shift())
-      r.game=r.kind==='chess'?startChess(r.players,r.game?.white):realtime?realtime.start(r.players,now):start(r.players,r.rounds,r.delta,now,r.game?.winners??[],r.gunHP)
+      if(r.kind==='cribbage'){
+        r.game=startCrib(r.players)
+        r.nextCrib=now+1050
+      }else if(r.kind==='chess')r.game=startChess(r.players,r.game?.white)
+      else if(realtime)r.game=realtime.start(r.players,now)
+      else r.game=start(r.players,r.rounds,r.delta,now,r.game?.winners??[],r.gunHP)
       r.players.forEach(q=>q.ready=q.bot)
       if(r.kind==='chess')scheduleChessBot(r)
     }
@@ -188,6 +206,13 @@ setInterval(()=>{
     if(!r.clients.size&&now-r.empty>300000){rooms.delete(r.code);continue}
     const count=r.players.length
     if(!r.game)r.players=r.players.filter(p=>online(p)||now-p.away<20000)
+    if(active(r)&&r.kind==='cribbage'){
+      if(r.clients.size&&now>=r.nextCrib){
+        if(advanceCrib(r.game))updateCrib(r,now)
+        else r.nextCrib=Infinity
+      }
+      continue
+    }
     if(active(r)&&(realTime[r.kind]||r.kind==='chess'))continue
     if(active(r)){
       tick(r.game,now)

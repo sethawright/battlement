@@ -2,6 +2,8 @@
 export const games = Object.freeze({
   battlement: {title:'Battlement', min:2, seats:3,
     brief:'Blast enemy walls, then rebuild around a keep. Highest surviving score wins.'},
+  cribbage: {title:'Cribbage', min:2, seats:4,
+    brief:'Race to 121. With four players, seats 1 and 3 team up against 2 and 4.'},
   chess: {title:'Chess', min:2, seats:2,
     brief:'Invite a friend or add a bot. White moves first. Checkmate the opposing king.'},
   skytilt: {title:'Skytilt', min:2, seats:2,
