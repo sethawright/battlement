@@ -58,6 +58,10 @@ function desert(c,x,y,scale){
 }
 export function cover(c){
   box(c,0,0,512,144,gradient(c,0,0,0,144,'#231b39','#d3523f','#ffb955'))
+  // Carry the desert's three ridges across the banner.
+  poly(c,[[143,104],[230,128],[512,136],[512,144],[143,144]],'#9f4244')
+  poly(c,[[143,92],[205,104],[300,127],[512,118],[512,144],[143,144]],'#461f37')
+  poly(c,[[143,113],[260,134],[380,129],[512,136],[512,144],[143,144]],night)
   desert(c,0,0,1)
   c.save()
   c.translate(458,83)
