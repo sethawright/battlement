@@ -1,18 +1,46 @@
 import Combine
 import Foundation
 import CoreGraphics
+import JavaScriptCore
 
-enum ArcadeGame: String, Decodable, CaseIterable {
-    case battlement, crosscourt, skytilt, chess, cribbage, backgammon
-    var title: String { rawValue.capitalized }
-    var capacity: Int {
-        switch self {
-        case .battlement: return 3
-        case .crosscourt, .cribbage: return 4
-        case .skytilt, .chess, .backgammon: return 2
-        }
+// The catalog is games.js, shared with the server and the browser picker.
+struct ArcadeGame: Decodable, Hashable, Identifiable {
+    let id, title, category, players, tip: String
+    let capacity: Int
+    let bots, module: Bool
+
+    struct Category: Decodable, Identifiable {
+        let id, title: String
     }
-    var seats: String { self == .cribbage ? "2–4 players" : (self == .chess || self == .backgammon) ? "1–2 players" : self == .battlement ? "2–3 players" : "\(capacity) players" }
+    private struct Catalog: Decodable {
+        let games: [ArcadeGame]
+        let categories: [Category]
+    }
+    private static let catalog: Catalog = {
+        do {
+            let context = JSContext()!
+            let read: @convention(block) (String) -> String = { name in
+                (try? String(contentsOf: Bundle.main.resourceURL!.appendingPathComponent(name), encoding: .utf8)) ?? ""
+            }
+            context.setObject(read, forKeyedSubscript: "readSource" as NSString)
+            let json = context.evaluateScript(read("Modules.js") + """
+            ;(() => {
+              const {games,categories} = moduleLoader(readSource)('games.js')
+              return JSON.stringify({categories, games: Object.entries(games).map(([id,g]) => ({id, title: g.title,
+                category: g.category, players: g.players, tip: g.tip ?? '', capacity: g.seats,
+                bots: g.bots !== false, module: !!g.module}))})
+            })()
+            """)?.toString() ?? ""
+            return try JSONDecoder().decode(Catalog.self, from: Data(json.utf8))
+        } catch {
+            fatalError("The bundled game catalog is missing or damaged: \(error)")
+        }
+    }()
+    static var all: [ArcadeGame] { catalog.games }
+    static var categories: [Category] { catalog.categories.filter { c in all.contains { $0.category == c.id } } }
+    static func named(_ id: String) -> ArcadeGame? { all.first { $0.id == id } }
+    static let battlement = named("battlement")!, crosscourt = named("crosscourt")!, skytilt = named("skytilt")!
+    static let chess = named("chess")!, cribbage = named("cribbage")!, backgammon = named("backgammon")!
 }
 
 struct Snapshot: Decodable {
@@ -62,6 +90,25 @@ struct Snapshot: Decodable {
         let fireAt: Double?
         let boards: [Board]?
 
+        private enum Keys: String, CodingKey {
+            case status, phase, riders, paddles, rally, round, rounds, until, fireAt, boards
+        }
+        // A module may use these names for its own shapes, which only its
+        // painter reads. Ignore what does not match.
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: Keys.self)
+            phase = try c.decode(String.self, forKey: .phase)
+            status = try? c.decode(String.self, forKey: .status)
+            riders = try? c.decode([Rider].self, forKey: .riders)
+            paddles = try? c.decode([Paddle].self, forKey: .paddles)
+            rally = try? c.decode(Int.self, forKey: .rally)
+            round = try? c.decode(Int.self, forKey: .round)
+            rounds = try? c.decode(Int.self, forKey: .rounds)
+            until = try? c.decode(Double.self, forKey: .until)
+            fireAt = try? c.decode(Double.self, forKey: .fireAt)
+            boards = try? c.decode([Board].self, forKey: .boards)
+        }
+
         func heading(now: Double) -> String {
             if let status { return status }
             if phase == "launch" { return "Get ready" }
@@ -83,7 +130,11 @@ struct Snapshot: Decodable {
     }
 
     let manual: Bool?
-    let kind: ArcadeGame?
+    private let kindID: String?
+    var kind: ArcadeGame? { kindID.flatMap(ArcadeGame.named) }
+    private enum CodingKeys: String, CodingKey {
+        case manual, kindID = "kind", code, now, rounds, leader, players, game
+    }
     let code: String
     let now: Double
     let rounds: Int
@@ -207,7 +258,7 @@ struct Snapshot: Decodable {
     private func watch(_ socket: URLSessionWebSocketTask, _ renderer: Renderer) async throws {
         let request: [String:String]
         if let code { request = ["type":"join", "code":code] }
-        else if let selected { request = ["type":"create", "kind":selected.rawValue] }
+        else if let selected { request = ["type":"create", "kind":selected.id] }
         else { return }
         let payload = try JSONEncoder().encode(request)
         try await socket.send(.string(String(decoding: payload, as: UTF8.self)))
@@ -228,6 +279,7 @@ struct Snapshot: Decodable {
                 continue // Initial server IP announcement
             }
             let frame = try JSONDecoder().decode(Snapshot.self, from: data)
+            if frame.kind == nil { throw DisplayError.message("Update this app to show the game in room \(frame.code).") }
             let next = frame.game == nil ? nil : try await renderer.image(text)
             try Task.checkCancellation()
             audio?.submit(frame.game == nil ? nil : text, music: music, effects: effects)

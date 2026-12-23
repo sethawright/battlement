@@ -7,6 +7,11 @@ private let cream = Color(red: 1, green: 0.95, blue: 0.82)
 private let teams: [Color] = [Color(red: 1,green: 0.47,blue: 0.38),
                               Color(red: 0.50,green: 0.71,blue: 1), gold]
 
+// The same seat colors as kit/draw.js.
+private let seatColors: [Color] = [0xff7a66,0x5fb4ff,0xffd166,0x5fe0a5,0xc79bff,0xff9fd0,0xffa94d,0x6fe3e8,0xb7e066,0xd8dcea].map {
+    Color(red: Double($0 >> 16) / 255, green: Double($0 >> 8 & 255) / 255, blue: Double($0 & 255) / 255)
+}
+
 @main struct Battlement: App {
     var body: some Scene {
         WindowGroup { Display() }
@@ -29,11 +34,9 @@ struct Display: View {
     @State private var entry = ""
     @State private var needsResume = false
     @State private var picking = true
+    @State private var lastGame: ArcadeGame?
     @FocusState private var focusedGame: ArcadeGame?
-    @State private var backArt: CGImage?
-    @State private var cribArt: CGImage?
-    @State private var chessArt: CGImage?
-    @State private var skyArt: CGImage?
+    @State private var art: [String: CGImage] = [:]
     private static let siegeArt = Bundle.main.url(forResource: "battlement", withExtension: "png")
         .flatMap { UIImage(contentsOfFile: $0.path) }
     @State private var configuring = false
@@ -69,10 +72,13 @@ struct Display: View {
         .foregroundStyle(cream)
         .preferredColorScheme(.dark)
         .task {
-            guard skyArt == nil, let resources = Bundle.main.resourceURL else { return }
-            (skyArt, chessArt, cribArt, backArt) = await Task.detached { () -> (CGImage?, CGImage?, CGImage?, CGImage?) in
-                guard let renderer = try? Renderer(resources: resources) else { return (nil,nil,nil,nil) }
-                return (try? await renderer.cover(), try? await renderer.cover("chess"), try? await renderer.cover("cribbage"), try? await renderer.cover("backgammon"))
+            guard art.isEmpty, let resources = Bundle.main.resourceURL else { return }
+            let games = ArcadeGame.all.filter { ![.battlement, .crosscourt].contains($0) }
+            art = await Task.detached {
+                var covers: [String: CGImage] = [:]
+                guard let renderer = try? Renderer(resources: resources) else { return covers }
+                for game in games { covers[game.id] = try? await renderer.cover(game == .skytilt ? "" : game.id) }
+                return covers
             }.value
         }
         .onChange(of: phase, initial: true) { old, value in
@@ -100,53 +106,72 @@ struct Display: View {
         picking = true
     }
 
+    // One shelf for each category. Up and down change category, left and right
+    // change game, and a shelf remembers the game that was last in focus.
     private var gamePicker: some View {
-        VStack(spacing: 24) {
-            Text("GAME ROOM").font(.headline).tracking(8).foregroundStyle(gold)
-            Text("Choose a game").font(.system(size: 78, weight: .bold, design: .rounded))
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(430), spacing: 32), count: 3), spacing: 28) {
-                ForEach(ArcadeGame.allCases, id: \.self) { game in
-                    Button {
-                        picking = false
-                        room.connect(to: server, creating: game)
-                    } label: {
-                        VStack(spacing: 0) {
-                            cover(game)
-                                .frame(width: 430, height: 430 * 144 / 512)
-                                .clipped()
-                            HStack {
-                                Text(game.title).font(.headline.bold())
-                                Spacer()
-                                Text(game.seats).font(.callout)
-                            }.lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 22)
-                                .frame(height: 88)
+        VStack(alignment: .leading, spacing: 20) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("GAME ROOM").font(.system(size: 60, weight: .black, design: .rounded)).tracking(4).foregroundStyle(gold)
+                Spacer()
+                Button("Join a room or change settings", action: configure).font(.callout)
+            }.padding(.horizontal, 20).focusSection()
+            ScrollViewReader { reader in
+                ScrollView(.vertical, showsIndicators: false) {
+                    LazyVStack(alignment: .leading, spacing: 30) {
+                        ForEach(ArcadeGame.categories) { category in
+                            shelf(category).id(category.id)
                         }
-                        .frame(width: 430)
-                        .background(Color(red: 0.12, green: 0.14, blue: 0.23))
-                        .foregroundStyle(cream)
-                        .clipShape(RoundedRectangle(cornerRadius: 18))
-                        .overlay(RoundedRectangle(cornerRadius: 18)
-                            .strokeBorder(focusedGame == game ? gold : .clear, lineWidth: 6))
-                    }
-                    .buttonStyle(GameTileStyle())
-                    .focusEffectDisabled()
-                    .focused($focusedGame, equals: game)
+                    }.padding(.vertical, 12)
+                }
+                .onChange(of: focusedGame) { old, game in
+                    guard let game, old?.category != game.category else { return }
+                    withAnimation { reader.scrollTo(game.category, anchor: .center) }
                 }
             }
-            Text("Select a game to create a room, then scan the QR code with your phones.").font(.callout)
-            Button("Join a room or change settings", action: configure).font(.callout)
+            Text("Select a game to create a room, then scan the QR code with your phones.")
+                .font(.callout).frame(maxWidth: .infinity)
         }
+        .defaultFocus($focusedGame, lastGame ?? ArcadeGame.all.first)
     }
 
-    private var skyBanner: some View {
-        ZStack {
-            if let skyArt {
-                Image(decorative: skyArt, scale: 1).resizable().interpolation(.none)
+    private func shelf(_ category: ArcadeGame.Category) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(category.title).font(.system(size: 38, weight: .bold, design: .rounded)).padding(.leading, 20)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 30) {
+                    ForEach(ArcadeGame.all.filter { $0.category == category.id }) { tile($0) }
+                }.padding(.horizontal, 20).padding(.vertical, 14)
             }
-            Text("SKYTILT").font(.system(size: 68, weight: .black, design: .rounded))
-                .foregroundStyle(cream).shadow(color: .orange, radius: 0, y: 3)
-                .shadow(color: ink, radius: 2, y: 6)
-        }.aspectRatio(512.0/144, contentMode: .fit).frame(maxWidth: 1280)
+        }.focusSection()
+    }
+
+    private func tile(_ game: ArcadeGame) -> some View {
+        Button {
+            lastGame = game
+            picking = false
+            room.connect(to: server, creating: game)
+        } label: {
+            VStack(spacing: 0) {
+                cover(game).frame(width: 420, height: 420 * 144 / 512).clipped()
+                HStack {
+                    Text(game.title).font(.system(size: 30, weight: .bold, design: .rounded))
+                    Spacer()
+                    Text(game.players).font(.system(size: 25, design: .rounded))
+                }.lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 18).frame(height: 66)
+            }
+            .frame(width: 420)
+            .background(Color(red: 0.12, green: 0.14, blue: 0.23))
+            .foregroundStyle(cream)
+            .clipShape(RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18)
+                .strokeBorder(focusedGame == game ? gold : .clear, lineWidth: 6))
+            .scaleEffect(focusedGame == game ? 1.05 : 1)
+            .animation(.easeOut(duration: 0.15), value: focusedGame)
+        }
+        .buttonStyle(GameTileStyle())
+        .focusEffectDisabled()
+        .focused($focusedGame, equals: game)
+        .accessibilityLabel(game.title + ", " + game.players)
     }
 
     private var courtBanner: some View {
@@ -177,39 +202,26 @@ struct Display: View {
                 }
             }
             Text("CROSSCOURT").font(.system(size: 64,weight: .black,design: .rounded)).italic()
+                .lineLimit(1).minimumScaleFactor(0.4).padding(.horizontal, 40)
                 .foregroundStyle(.white).shadow(color:.blue,radius:0,y:5).shadow(color:ink,radius:4,y:7)
         }.aspectRatio(1024.0/288.0, contentMode: .fit).frame(maxWidth: 1280)
     }
 
     @ViewBuilder private func cover(_ game: ArcadeGame) -> some View {
-        switch game {
-        case .backgammon:
-            ZStack {
-                if let backArt {
-                    Image(decorative: backArt, scale: 1).resizable().interpolation(.none)
-                }
-                Text("BACKGAMMON").font(.system(size: 36, weight: .black, design: .rounded))
-                    .foregroundStyle(gold).shadow(color: ink, radius: 2, y: 5)
+        if game == .battlement { banner }
+        else if game == .crosscourt { courtBanner }
+        else {
+            GeometryReader { space in
+                ZStack {
+                    if let image = art[game.id] {
+                        Image(decorative: image, scale: 1).resizable().interpolation(game.module ? .medium : .none)
+                    }
+                    Text(game.title.uppercased())
+                        .font(.system(size: min(0.115, 1.15 / Double(game.title.count)) * space.size.width, weight: .black, design: .rounded))
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                        .foregroundStyle(cream).shadow(color: ink, radius: 2, y: 4).shadow(color: ink, radius: 5)
+                }.frame(width: space.size.width, height: space.size.height)
             }.aspectRatio(512.0/144, contentMode: .fit).frame(maxWidth: 1280)
-        case .cribbage:
-            ZStack {
-                if let cribArt {
-                    Image(decorative: cribArt, scale: 1).resizable().interpolation(.none)
-                }
-                Text("CRIBBAGE").font(.system(size: 46, weight: .black, design: .rounded))
-                    .foregroundStyle(cream).shadow(color: ink, radius: 2, y: 5)
-            }.aspectRatio(512.0/144, contentMode: .fit).frame(maxWidth: 1280)
-        case .chess:
-            ZStack {
-                if let chessArt {
-                    Image(decorative: chessArt, scale: 1).resizable().interpolation(.none)
-                }
-                Text("CHESS").font(.system(size: 56, weight: .black, design: .rounded))
-                    .foregroundStyle(cream).shadow(color: ink, radius: 2, y: 5)
-            }.aspectRatio(512.0/144, contentMode: .fit).frame(maxWidth: 1280)
-        case .skytilt: skyBanner
-        case .crosscourt: courtBanner
-        case .battlement: banner
         }
     }
 
@@ -289,13 +301,15 @@ struct Display: View {
         let crib = state.kind == .cribbage
         let duel = state.kind == .chess || state.kind == .backgammon
         let sky = state.kind == .skytilt
-        let count = (state.kind ?? .battlement).capacity
-        let palette: [Color] = court ? [.pink,.cyan,gold,.mint] : teams + [.mint]
-        let labels = court ? ["↓","↑","←","→"] : ["◆","▲","●","■"]
+        let game = state.kind ?? .battlement
+        let count = game.capacity
+        let compact = count > 4
+        let palette: [Color] = game.module ? seatColors : court ? [.pink,.cyan,gold,.mint] : teams + [.mint]
+        let labels = game.module ? (1...10).map(String.init) : court ? ["↓","↑","←","→"] : ["◆","▲","●","■"]
         return VStack(spacing: 32) {
             cover(state.kind ?? .battlement).frame(maxHeight: 250)
             HStack(alignment: .center, spacing: 56) {
-                QR(link: "http://\(server)/?room=\(state.code)&game=\((state.kind ?? .battlement).rawValue)")
+                QR(link: "http://\(server)/?room=\(state.code)&game=\(game.id)")
                 VStack(alignment: .leading, spacing: 12) {
                     Text("SCAN TO PLAY").tracking(3).font(.headline).foregroundStyle(gold)
                     Text(state.code).font(.system(size: 100, weight: .black, design: .monospaced)).tracking(8)
@@ -303,8 +317,8 @@ struct Display: View {
                     Text(server).font(.system(size: 32, weight: .bold, design: .monospaced))
                 }
                 Divider().frame(height: 270)
-                VStack(alignment: .leading, spacing: 24) {
-                    Text(crib ? "\(state.players.count) / 4   ·   FIRST TO 121" : duel ? "\(state.players.count) / 2   ·   \(state.kind?.title.uppercased() ?? "")" : sky ? "\(state.players.count) / 2 RIDERS   ·   FIRST TO 5" : court ? "\(state.players.count) / 4 PLAYERS   ·   3 LIVES" : "\(state.players.count) / 3 CAPTAINS   ·   \(state.rounds) ROUNDS")
+                VStack(alignment: .leading, spacing: compact ? 8 : 24) {
+                    Text(game.module ? "\(state.players.count) / \(count)   ·   \(game.title.uppercased())" : crib ? "\(state.players.count) / 4   ·   FIRST TO 121" : duel ? "\(state.players.count) / 2   ·   \(state.kind?.title.uppercased() ?? "")" : sky ? "\(state.players.count) / 2 RIDERS   ·   FIRST TO 5" : court ? "\(state.players.count) / 4 PLAYERS   ·   3 LIVES" : "\(state.players.count) / 3 CAPTAINS   ·   \(state.rounds) ROUNDS")
                         .font(.headline).foregroundStyle(gold)
                     ForEach(0..<count, id: \.self) { id in
                         HStack {
@@ -319,9 +333,9 @@ struct Display: View {
                             }
                         }
                     }
-                }.frame(width: 510)
+                }.frame(width: 510).font(.system(size: compact ? 28 : 34, design: .rounded))
             }.font(.system(size: 34, design: .rounded))
-            Text(crib ? (state.manual == true ? "Manual counting  ·  Count your own hand and your crib. Seats 1 and 3 team up with four players." : "Automatic counting  ·  The host can switch to manual on their phone. With four, seats 1 and 3 team up.") : duel ? "Invite a friend or tap Add bot on your phone. Tap Ready, then start the game." : sky ? "Invite a rival or add a bot. Both riders ready up, then the host starts." : court ? "Fill four seats with players or bots. Everyone taps Ready, then the host starts the game." : "The first captain can add bots. Everyone taps Ready, then the captain starts the game.")
+            Text(game.module ? (count == 1 ? "Scan with your phone, tap Ready, then start the game." : game.bots ? "The first player can add bots. Everyone taps Ready, then the host starts the game." : "Everyone needs a phone. Tap Ready, then the host starts the game.") : crib ? (state.manual == true ? "Manual counting  ·  Count your own hand and your crib. Seats 1 and 3 team up with four players." : "Automatic counting  ·  The host can switch to manual on their phone. With four, seats 1 and 3 team up.") : duel ? "Invite a friend or tap Add bot on your phone. Tap Ready, then start the game." : sky ? "Invite a rival or add a bot. Both riders ready up, then the host starts." : court ? "Fill four seats with players or bots. Everyone taps Ready, then the host starts the game." : "The first captain can add bots. Everyone taps Ready, then the captain starts the game.")
                 .font(.callout)
             HStack(spacing: 46) {
                 Button("Rooms & sound", action: configure)
@@ -345,7 +359,7 @@ struct Display: View {
                 Image(systemName: "playpause.circle").accessibilityLabel("Rooms and sound")
                 Text("  ·  \(state.code)").foregroundStyle(.secondary)
             }.font(.system(size: 36, weight: .bold, design: .rounded))
-            Image(decorative: image, scale: 1).resizable().interpolation(.none)
+            Image(decorative: image, scale: 1).resizable().interpolation(state.kind?.module == true ? .medium : .none)
                 .aspectRatio(1.8, contentMode: .fit)
                 .overlay(Rectangle().stroke(gold.opacity(0.55),lineWidth: 3))
             if game.phase == "results" {
@@ -357,7 +371,9 @@ struct Display: View {
                     }
                 }.lineLimit(1).minimumScaleFactor(0.65)
             } else {
-                if state.kind == .backgammon {
+                if let game = state.kind, game.module {
+                    Text(game.tip).font(.callout)
+                } else if state.kind == .backgammon {
                     Text("Drag a checker on your phone  ·  Lit points show where it can land  ·  Bear off all 15 to win").font(.callout)
                 } else if state.kind == .cribbage {
                     Text(state.manual == true ? "Count hands and the crib on your phone  ·  Pegging is automatic" : "Play on your phone  ·  Go and scoring are automatic").font(.callout)

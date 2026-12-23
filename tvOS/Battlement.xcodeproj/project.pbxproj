@@ -23,6 +23,10 @@
 		000000000000000000000046 /* ../chess-view.js in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000047 /* ../chess-view.js */; };
 		000000000000000000000048 /* ../crib-view.js in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000049 /* ../crib-view.js */; };
 		000000000000000000000050 /* ../back-view.js in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000051 /* ../back-view.js */; };
+		000000000000000000000060 /* Modules.js in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000061 /* Modules.js */; };
+		000000000000000000000062 /* ../games.js in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000063 /* ../games.js */; };
+		000000000000000000000064 /* ../games in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000065 /* ../games */; };
+		000000000000000000000066 /* ../kit in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000067 /* ../kit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -44,6 +48,10 @@
 		000000000000000000000047 /* ../chess-view.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "../chess-view.js"; sourceTree = "<group>"; };
 		000000000000000000000049 /* ../crib-view.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "../crib-view.js"; sourceTree = "<group>"; };
 		000000000000000000000051 /* ../back-view.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "../back-view.js"; sourceTree = "<group>"; };
+		000000000000000000000061 /* Modules.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "Modules.js"; sourceTree = "<group>"; };
+		000000000000000000000063 /* ../games.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "../games.js"; sourceTree = "<group>"; };
+		000000000000000000000065 /* ../games */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "../games"; sourceTree = "<group>"; };
+		000000000000000000000067 /* ../kit */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "../kit"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -60,6 +68,10 @@
 		000000000000000000000002 = {
 			isa = PBXGroup;
 			children = (
+				000000000000000000000061 /* Modules.js */,
+				000000000000000000000063 /* ../games.js */,
+				000000000000000000000065 /* ../games */,
+				000000000000000000000067 /* ../kit */,
 				000000000000000000000043 /* ../court-view.js */,
 				000000000000000000000045 /* ../sky-view.js */,
 				000000000000000000000047 /* ../chess-view.js */,
@@ -139,6 +151,10 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				000000000000000000000060 /* Modules.js in Resources */,
+				000000000000000000000062 /* ../games.js in Resources */,
+				000000000000000000000064 /* ../games in Resources */,
+				000000000000000000000066 /* ../kit in Resources */,
 				000000000000000000000041 /* ../court-view.js in Resources */,
 				000000000000000000000044 /* ../sky-view.js in Resources */,
 				000000000000000000000046 /* ../chess-view.js in Resources */,

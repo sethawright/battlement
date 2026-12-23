@@ -112,7 +112,7 @@ import Foundation
         client.connect(to: host)
         try await waitFor { client.snapshot?.game?.status == "Black to move" && client.image != nil }
         print("Chess verified two controllers, rendering, move and reconnection.")
-        for kind in [ArcadeGame.cribbage, .backgammon] {
+        for kind in [ArcadeGame.cribbage, .backgammon] + ArcadeGame.all.filter(\.module) {
             client.leave()
             client.connect(to: host, creating: kind)
             try await waitFor { client.snapshot?.kind == kind }
