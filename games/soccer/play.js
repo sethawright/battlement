@@ -8,6 +8,12 @@ async function match(size){
   const [p]=room.phones
   console.log(size,room.out)
   try{
+    let fired=false
+    const monitor=await p.context().newCDPSession(p)
+    await monitor.send('Network.enable')
+    monitor.on('Network.webSocketFrameReceived',({response})=>{
+      if(JSON.parse(response.payloadData).game?.status==='Ada shoots!')fired=true
+    })
     await room.start()
     const button=p.locator('.pad-soccer button')
     await p.locator('.pad-soccer button:enabled').waitFor()
@@ -31,15 +37,21 @@ async function match(size){
     await drag('touchMove',44)
     await p.waitForTimeout(420)
     await room.shot(size+'-run',p)
+    const rect=await button.boundingBox()
+    const finger={x:x+44,y,id:0}
+    const thumb={x:rect.x+rect.width/2,y:rect.y+rect.height/2,id:1}
+    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[finger,thumb]})
     await drag('touchEnd')
-    await button.tap()
+    await p.waitForTimeout(250)
+    assert.ok(fired,"a quick tap while steering should shoot")
+    if(process.env.QUICK)return
     const end=p.locator('#tableAgain')
     const deadline=Date.now()+230000
     while(!await end.isVisible()){
       assert.ok(Date.now()<deadline,'Match timed out')
       if(await button.isEnabled()){
         const rect=await button.boundingBox()
-        if(rect&&await button.textContent()==='Pass'){
+        if(rect&&await button.textContent()==='Kick'){
           await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:rect.x+rect.width/2,y:rect.y+rect.height/2}]})
           await p.waitForTimeout(570)
           await drag('touchEnd')

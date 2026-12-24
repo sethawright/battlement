@@ -30,7 +30,7 @@ function kickoff(g,t){
   }
   for(const pad of g.pads){
     const p=g.field.find(p=>p.team===pad.team&&!p.pad)
-    Object.assign(pad,{p,x:0,y:0,press:null,expires:0,swap:0})
+    Object.assign(pad,{p,x:0,y:0,aimX:dir(p.team),aimY:0,press:null,expires:0,swap:0})
     p.pad=pad
   }
   g.since=g.n
@@ -75,6 +75,28 @@ function shoot(g,p,power){
   const spread=human(p)?16:65-g.level*3
   kick(g,p,{x:goal(p.team),y:270+side*(53+(g.random()-.5)*spread*2)},11+power*8,true)
 }
+// Use the same target for the TV arrow and the kick. Favor the nearest
+// teammate within 12 degrees, with a width limit for long passes.
+function aim(g,p){
+  const {aimX:x,aimY:y}=p.pad
+  let target=null,nearest=Infinity
+  for(const q of g.field){
+    if(q===p||q.team!==p.team||q.role===4||q.down)continue
+    const dx=q.x-p.x,dy=q.y-p.y
+    const forward=dx*x+dy*y,offset=Math.abs(dx*y-dy*x)
+    if(forward>0&&forward<nearest&&offset<=Math.min(48,forward*Math.tan(Math.PI/15))){
+      target=q
+      nearest=forward
+    }
+  }
+  return target
+}
+function directedKick(g,p,held){
+  const q=aim(g,p)
+  const {aimX:x,aimY:y}=p.pad
+  const target=q??{x:g.ball.x+x*100,y:g.ball.y+y*100}
+  kick(g,p,target,13+6*clamp(held/850,0,1),!q)
+}
 function receiver(g,p){
   let best,value=-Infinity
   for(const q of g.field){
@@ -106,6 +128,11 @@ function input(g,id,m,now){
     if(![m.x,m.y].every(v=>Number.isFinite(v)&&Math.abs(v)<=1))return false
     a.x=m.x
     a.y=m.y
+    const length=Math.hypot(a.x,a.y)
+    if(length>0){
+      a.aimX=a.x/length
+      a.aimY=a.y/length
+    }
     a.expires=g.n+30
   }else if(m.type==='boot'&&typeof m.down==='boolean'){
     if(m.down){
@@ -122,11 +149,7 @@ function input(g,id,m,now){
       if(a.press===null)return false
       const held=now-a.press
       a.press=null
-      if(a.charging&&g.owner===p){
-        const q=receiver(g,p)
-        if(held>=260||!q)shoot(g,p,Math.min(1,held/850))
-        else pass(g,p,q)
-      }
+      if(a.charging&&g.owner===p)directedKick(g,p,held)
     }
   }else return false
   return true
@@ -135,6 +158,10 @@ function switchPads(g,auto){
   for(const a of g.pads){
     const p=a.p
     a.auto=auto(a.id)
+    if(a.press!==null&&g.time-a.press>=850&&a.charging){
+      if(!a.auto&&g.owner===p)directedKick(g,p,850)
+      a.press=null
+    }
     if(a.press!==null&&g.time-a.press>3000)a.press=null
     if(a.auto||g.n>a.expires){
       a.x=a.y=0
@@ -234,14 +261,14 @@ function move(g,auto){
 function ball(g){
   const b=g.ball,p=g.owner
   if(p){
-    b.x=p.x+dir(p.team)*16
-    b.y=p.y+3
+    b.x=p.x+(human(p)?p.pad.aimX:dir(p.team))*16
+    b.y=clamp(p.y+3+(human(p)?p.pad.aimY*16:0),1,539)
     const age=g.n-g.since
     if(g.half===3&&g.left<-1800){
       g.blast=true
       return kick(g,p,{x:goal(p.team),y:270},21,true)
     }
-    if(age>300)return shoot(g,p,1)
+    if(age>300)return human(p)?directedKick(g,p,850):shoot(g,p,1)
     if(human(p)&&Math.abs(goal(p.team)-b.x)<4&&Math.abs(b.y-270)<86){
       return kick(g,p,{x:goal(p.team),y:b.y},10,true)
     }
@@ -334,7 +361,14 @@ function view(g){
   const status=phase==='results'?teams[g.winner]+' win '+score[g.winner]+' – '+score[1-g.winner]+'!':
     phase==='goal'?scorer+' scores!':phase==='break'?'Half-time':half===3?'Golden goal':
     phase==='kickoff'?'Kickoff':g.fade>g.n&&g.note|| (g.owner?label(g.owner)+' on the ball':'Loose ball')
-  return {phase,status,half,score:[...score],cue:{...cue},scorer,scored,best,winner:g.winner,
+  let arrow=null
+  if(g.owner&&human(g.owner)){
+    const p=g.owner,q=aim(g,p)
+    const dx=q?q.x-g.ball.x:p.pad.aimX,dy=q?q.y-g.ball.y:p.pad.aimY
+    const length=Math.hypot(dx,dy)||1
+    arrow=[dx/length,dy/length,q?.i??-1]
+  }
+  return {phase,status,arrow,half,score:[...score],cue:{...cue},scorer,scored,best,winner:g.winner,
     seconds:Math.ceil(Math.abs(g.left)/60),owner:g.owner?.i??-1,
     ball:[Math.round(g.ball.x),Math.round(g.ball.y),Math.round(g.ball.vx),Math.round(g.ball.vy)],
     field:g.field.map(p=>[Math.round(p.x),Math.round(p.y),p.face,p.pad?.bot?null:p.pad?.id??null,

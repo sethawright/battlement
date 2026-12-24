@@ -178,6 +178,16 @@ export function paint(c,{game:g,now,players}){
     }
     player(c,i,x,y,f,pose,now)
   }
+  if(live&&g.arrow){
+    const [dx,dy,target]=g.arrow
+    if(target>=0){
+      const [x,y]=g.field[target]
+      ring(c,x+88,y+122,40,4,gold)
+    }
+    const point=(ahead,side)=>[xBall+dx*ahead-dy*side,yBall+dy*ahead+dx*side]
+    poly(c,[point(56,0),point(27,-15),point(33,0),point(27,15)],ink)
+    poly(c,[point(50,0),point(32,-10),point(37,0),point(32,10)],target>=0?gold:white)
+  }
   if(live){
     const occupied=[]
     for(const {x,y,id} of tags){

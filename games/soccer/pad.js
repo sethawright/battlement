@@ -103,8 +103,8 @@ export function pad(root,send){
     team.style.color=side?'#74eaff':'#ffb746'
     hint.textContent=final?'Foxes '+g.score.join(' – ')+' Owls':!live?g.status:runner?.[4]===-2?'Getting up…':runner?.[4]===-1?'Sliding…':has?'Your ball!':own?'Get open!':'Win the ball!'
     button.disabled=!live
-    button.textContent=!live?'Ready':has?held!=null?'Shoot!':'Pass':own?'Call':'Tackle'
-    help.textContent=final?'Match star · '+g.best:has?'Tap to pass · Hold and release to shoot':
+    button.textContent=!live?'Ready':has?held!=null?'Power!':'Kick':own?'Call':'Tackle'
+    help.textContent=final?'Match star · '+g.best:has?'Aim with the stick · Hold for power':
       own?'Drag to run · Tap to call for a pass':'Drag to run · Tap to slide'
   }
   return {update,destroy(){

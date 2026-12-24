@@ -29,18 +29,47 @@ test('teams, seat gaps, keeper assignments and input validation',()=>{
   assert.ok(g.field.filter(q=>q.role===4).every(q=>!q.pad))
 })
 
-test('tap passes, hold powers a shot and repeat presses are ignored',()=>{
-  for(const duration of [100,300,950]){
+test('direction selects the pass, hold time only changes power',()=>{
+  for(const duration of [40,500,950]){
     const g=start()
     advance(g,90)
+    const p=g.owner,q=g.field[1]
+    q.x=p.x+200
+    q.y=p.y+38
+    assert.equal(rules.view(g).arrow[2],q.i)
     assert.ok(boot(g,true))
     assert.equal(boot(g,true),false)
     assert.ok(boot(g,false,duration))
     assert.equal(g.owner,null)
-    assert.equal(g.shot,duration>=260)
-    const speed=Math.hypot(g.ball.vx,g.ball.vy)
-    assert.ok(Math.abs(speed-(duration===100?13:duration===950?19:11+8*duration/850))<.01)
+    assert.equal(g.shot,false)
+    assert.ok(Math.abs(g.ball.vy/g.ball.vx-(q.y-g.ball.y)/(q.x-g.ball.x))<.001)
+    assert.ok(Math.abs(Math.hypot(g.ball.vx,g.ball.vy)-(13+6*Math.min(1,duration/850)))<.01)
   }
+})
+
+test('a kick into space remembers the last diagonal and ignores teammates outside the cone',()=>{
+  const g=start()
+  advance(g,90)
+  const p=g.owner
+  for(const q of g.field.slice(1,4)){q.x=p.x-100;q.y=p.y}
+  g.field[1].x=p.x+100
+  g.field[1].y=p.y-60
+  for(const x of [1,0])rules.input(g,0,{type:'run',x,y:-x},g.time)
+  assert.deepEqual(rules.view(g).arrow.slice(2),[-1])
+  boot(g,true)
+  boot(g,false,30)
+  assert.ok(g.ball.vx>0&&Math.abs(g.ball.vx+g.ball.vy)<.001)
+})
+
+test('holding to full power fires once in the chosen direction',()=>{
+  const g=start()
+  advance(g,90)
+  rules.input(g,0,{type:'run',x:0,y:1},g.time)
+  assert.ok(boot(g,true))
+  advance(g,53)
+  assert.equal(g.ball.vx,0)
+  assert.ok(g.ball.vy>17)
+  assert.equal(boot(g,false),false)
 })
 
 test('board rebounds, both goals, clock expiry and golden goal',()=>{
@@ -259,4 +288,23 @@ test('a held stick stays with its runner until a teammate receives the ball',()=
   assert.equal(g.owner,teammate)
   advance(g,1)
   assert.equal(pad.p,teammate)
+})
+
+test('quick shots while running toward either goal score through an open lane',()=>{
+  for(const id of [0,1]){
+    const g=start(people.slice(0,2),{teams:1})
+    advance(g,90)
+    const p=g.owner=g.pads[id].p,d=id?-1:1
+    for(const q of g.field)q.y=20
+    p.x=id?130:990
+    p.y=270
+    rules.input(g,id,{type:'run',x:d,y:0},g.time)
+    advance(g,2)
+    assert.equal(p.face,d)
+    for(const down of [true,false])assert.ok(rules.input(g,id,{type:'boot',down},g.time))
+    assert.equal(g.shot,true)
+    assert.ok(g.ball.vx*d>0)
+    advance(g,12)
+    assert.equal(g.score[id],1)
+  }
 })
