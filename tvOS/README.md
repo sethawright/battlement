@@ -13,7 +13,7 @@ The Mac runs the existing game server and must stay awake during play.
    your team under Signing & Capabilities and select the paired TV as the
    destination. Run the app on tvOS 17 or later and allow local network access.
 4. Pick any of the 17 games with the remote. Left and right move along a shelf,
-   up and down change category. Selecting a game creates its room. The display
+   up and down change category. Select a game to open its room. Press Back in the room or during full-screen play to return to that game on the shelf. The display
    connects to `SethMini.local:3211`. Press Play/Pause and select Server
    settings to change the address. If phones cannot resolve the hostname, use
    the Mac's LAN address and port. The QR code uses the same address.
@@ -23,7 +23,7 @@ The Mac runs the existing game server and must stay awake during play.
    [main README](../README.md) links to the rules of each game.
 
 The display uses the bundled rules and board painter from the repository.
-Rebuild it when those scripts change. The lobby is quiet. Music and effects start
+Rebuild it when those scripts change. The lobby is quiet. Games share the browser’s effects library in `kit/foley`. Battlement keeps its original sound. Music and effects start
 with a match and can be toggled independently.
 
 Press Play/Pause in a match or select **Rooms & sound** in the lobby to open
@@ -42,7 +42,7 @@ Run from this directory with Xcode and Node installed.
 
 `Tests/RemoteTest.swift` walks the picker with the remote in the tvOS simulator.
 With a server on port 3390 and a booted simulator, run
-`TEST_RUNNER_GAMES=18 xcodebuild test -project Battlement.xcodeproj -scheme Battlement -destination 'platform=tvOS Simulator,name=Apple TV 4K (4th generation)'`.
+`TEST_RUNNER_GAMES=17 xcodebuild test -project Battlement.xcodeproj -scheme Battlement -destination 'platform=tvOS Simulator,name=Apple TV 4K (4th generation)'`.
 
 These tests exercise the renderer and network client. Check the SwiftUI layout
 and scan the QR code on the target TV before a demo.

@@ -53,7 +53,7 @@ test('cards cover the deck and sort by suit',()=>{
   assert.ok(s.calls.count>500)
 })
 // Unknown sound names fail silently on screen, so play each game on autopilot.
-const palette=new Set([...readFileSync('audio.js','utf8').match(/const cues=\{([\s\S]*?)\n\}/)[1].matchAll(/^  (\w+):/gm)].map(m=>m[1]))
+import {soundSets} from './foley.js'
 for(const [id,g] of Object.entries(games)){
   if(!g.module)continue
   test(g.title+' only asks for sounds the screen can play',async()=>{
@@ -69,7 +69,7 @@ for(const [id,g] of Object.entries(games)){
       if(phase==='results')break
     }
     assert.ok(heard.size>1)
-    assert.deepEqual([...heard].filter(name=>!palette.has(name)),[])
+    assert.deepEqual([...heard].filter(name=>!soundSets[id]?.[name]),[])
   })
   test(g.title+' paints its cover and samples with the TV module loader',async()=>{
     for(const f of ['rules.js','view.js','pad.js','pad.css','frames.js'])assert.ok(existsSync(`games/${id}/${f}`),f)

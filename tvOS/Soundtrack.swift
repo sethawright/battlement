@@ -5,15 +5,30 @@ import JavaScriptCore
 // the accent or beat changes, especially during fast snare rolls.
 struct Voice: Decodable {
     let kind: String
-    let hz, end, delay, length, attack, hold, ratio, volume: Double
+    let sample: String?
+    let delay, volume: Double
+    private let hz, end, length, attack, hold, ratio: Double?
+
     let music: Bool
     static let rate = 48000.0
 
     var key: String {
-        "\(kind)-\(hz)-\(end)-\(Int((length*Self.rate).rounded()))-\(Int((hold*Self.rate).rounded()))"
+        if let sample { return "foley/" + sample }
+        return "\(kind)-\(hz ?? 0)-\(end ?? 0)-\(Int(((length ?? 0)*Self.rate).rounded()))-\(Int(((hold ?? 0)*Self.rate).rounded()))"
     }
 
-    func samples() -> AVAudioPCMBuffer {
+    func samples(in resources: URL) throws -> AVAudioPCMBuffer {
+        if let sample {
+            let file = try AVAudioFile(forReading: resources.appendingPathComponent("kit/foley/\(sample).wav"))
+            let format = file.processingFormat
+            guard format.sampleRate == Self.rate, format.channelCount == 1,
+                  let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(file.length))
+            else { throw DisplayError.message("Invalid effect " + sample) }
+            try file.read(into: buffer)
+            return buffer
+        }
+        guard let hz, let end, let length, let attack, let hold, let ratio
+        else { throw DisplayError.message("Incomplete voice") }
         let format = AVAudioFormat(standardFormatWithSampleRate: Self.rate, channels: 1)!
         let count = AVAudioFrameCount((length*Self.rate).rounded())
         let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: count)!
@@ -52,19 +67,21 @@ struct Voice: Decodable {
 
 final class Soundtrack {
     private let score: JSValue
+    private let resources: URL
     private let engine = AVAudioEngine()
     private var players: [AVAudioPlayerNode] = []
     private var busyUntil: [Double] = []
     private var cache: [String:AVAudioPCMBuffer] = [:]
 
     init(resources: URL) throws {
+        self.resources = resources
         let js = JSContext()!
-        let scripts = try ["rules.js","Score.js","audio.js"].map { file in
+        let scripts = try ["rules.js","Score.js","kit/foley.js","audio.js"].map { file in
             try String(contentsOf: resources.appendingPathComponent(file), encoding: .utf8)
                 .components(separatedBy: "\n").filter { !$0.hasPrefix("import ") }
                 .joined(separator: "\n").replacingOccurrences(of: "export ", with: "")
         }
-        let program = scripts[0] + "\n;(()=>{\n" + scripts[1] + "\n" + scripts[2] + "\nreturn score})()"
+        let program = scripts[0] + "\n;(()=>{\n" + scripts.dropFirst().joined(separator: "\n") + "\nreturn score})()"
         guard let fn = js.evaluateScript(program), js.exception == nil else {
             throw DisplayError.message(js.exception?.toString() ?? "Score unavailable")
         }
@@ -111,7 +128,7 @@ final class Soundtrack {
         if !engine.isRunning { try start() }
         for note in notes where note.music ? music : effects {
             guard let i = busyUntil.firstIndex(where: { $0 <= now }) else { continue }
-            let buffer = cache[note.key] ?? note.samples()
+            let buffer = try cache[note.key] ?? note.samples(in: resources)
             cache[note.key] = buffer
             let player = players[i]
             player.stop()
@@ -123,7 +140,7 @@ final class Soundtrack {
             #else
             player.play(at: AVAudioTime(hostTime: mach_absolute_time() + AVAudioTime.hostTime(forSeconds: delay + 0.01)))
             #endif
-            busyUntil[i] = now + delay + note.length + 0.05
+            busyUntil[i] = now + delay + Double(buffer.frameLength)/Voice.rate + 0.05
         }
     }
 

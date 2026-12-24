@@ -22,7 +22,7 @@ const preparing = r => r.game.phase === 'battle' && r.now < r.game.fireAt
 function score(message,now) {
   if (!ctx) {
     role = 'screen'
-    ctx = {state:'running', createGain:node, createOscillator:node,
+    ctx = {sample:(sample,delay,volume)=>pending.push({sample,delay,volume}),state:'running', createGain:node, createOscillator:node,
       createBufferSource:node, createBiquadFilter:node}
     music = {}
     effects = {}
@@ -34,6 +34,7 @@ function score(message,now) {
   sound(state,previous,clock,preparing)
   previous = state
   return pending.map(src => {
+    if(src.sample)return {...src,kind:'sample',music:false}
     const wave = src.frequency.value ? src : src.output
     const f = wave.frequency, env = wave.output
     const [[gain,attack],[sustain,hold] = [gain,attack]] = env.gain.ramps

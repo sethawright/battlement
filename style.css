@@ -361,3 +361,21 @@ body.modern.laptop #courtScreen{max-width:calc((100dvh - 190px)*1.8)}
   body.modern.laptop main{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
   body.modern.laptop #tv>.bar,body.modern.laptop #tip{display:none}
 }
+
+/* Full-screen spectators get the board edge to edge. Keep the controls
+   on devices that are also participating as players. */
+html:fullscreen body.watching:not(.playing) main{
+  width:100vw;max-width:none;height:100dvh;margin:0;background:#080810;
+}
+html:fullscreen .watching:not(.playing) :is(#tv>.bar,#options,#exit,#tip){display:none}
+html:fullscreen .watching:not(.playing) #arena{position:fixed;inset:0;display:grid;place-items:center}
+html:fullscreen .watching:not(.playing) :is(#courtScreen,#sea){
+  width:min(100vw,180dvh);margin:0;box-shadow:none
+}
+html:fullscreen .watching:not(.playing) #sea:after{display:none}
+html:fullscreen .watching:not(.playing) #arena>.bar{
+  position:absolute;top:1%;z-index:1;gap:2vw;border:none;border-radius:12px;background:#090a12e6
+}
+html:fullscreen .watching:not(.playing) #arena:has(#courtScreen:not([hidden]))>.bar{display:none}
+html:fullscreen .watching:not(.playing) #scores{position:absolute;bottom:0;z-index:1;margin:0}
+html:fullscreen .watching:not(.playing) #chessScreen{width:min(98vw,90dvh);margin:7dvh auto 0}

@@ -66,7 +66,10 @@ function connect(){
     if(data.token){session.token=data.token;return}
     if('ip' in data){ip=data.ip;return}
     if(!data.code||!session)return
-    if(session.type==='create')session={type:'join',code:data.code}
+    if(session.type==='create'){
+      session={type:'join',code:data.code}
+      history.pushState({watch:data.code},'')
+    }
     if(!state||state.code!==data.code)sessionStorage.room=JSON.stringify(session)
     if(document.documentElement.classList.contains('in-game')!==!!data.game){
       document.documentElement.classList.toggle('in-game',!!data.game)
@@ -112,10 +115,19 @@ function enter(type,play=false,kind){
   send(session)
 }
 buildPicker(categories,kind=>enter('create',false,kind))
+// Only the display pushes spectator rooms. Never store controller tokens
+// in history. A reload ends the old spectator socket before rejoining.
+window.addEventListener('popstate',e=>{
+  if(e.state?.watch)sessionStorage.room=JSON.stringify({type:'join',code:e.state.watch})
+  else if(session?.type==='join'&&!session.play)sessionStorage.removeItem('room')
+  else return
+  location.reload()
+})
 $('pickOther').onclick=()=>location.assign('/')
 $('watch').onclick=()=>enter('join')
 document.querySelector('form').onsubmit=e=>{e.preventDefault();enter('join',true)}
 $('exit').onclick=()=>{
+  if(history.state?.watch&&!session?.play)return history.back()
   send({type:'leave'})
   sessionStorage.removeItem('room')
   location.assign('/')

@@ -83,4 +83,5 @@ export function paintChess(c,{game:g,players}){
     label(c,!p.online?'OFFLINE':active?(g.phase==='results'?'WINNER':'TO MOVE'):'',x,486,26,gold)
   }
   if(g.last)label(c,g.last.san,150,590,38,cream)
+  if(g.phase==='results'||g.check)label(c,g.phase==='results'?g.status:'CHECK',1146,590,29,gold,268)
 }

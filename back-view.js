@@ -70,7 +70,7 @@ export function paintBack(c,{game:g,players},selected=null,hover=null){
     const p=players.find(p=>p.id===id)
     text(c,p.name+(p.online?'':' · offline'),id?326:972,336,30,color,410)
   }
-  text(c,g.note,648,398,28,gold,1030)
+  text(c,g.phase==='results'?g.status:g.status+'  ·  '+g.note,648,398,28,gold,1030)
   g.dice.forEach((d,i)=>dice(c,648+(i-(g.dice.length-1)/2)*60,327,d))
   text(c,'BAR',49,345,24,gold)
   text(c,g.bar[1],49,298,34,blue)

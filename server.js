@@ -29,6 +29,9 @@ for(const folder of ['kit','games'])for(const f of readdirSync(folder,{recursive
   if(!/\.(js|css)$/.test(f)||/(^|\/)(rules|frames|testing|play)\.js$|\.test\.js$/.test(f))continue
   files.set(`/${folder}/${f}`,[readFileSync(`${folder}/${f}`),f.endsWith('js')?'application/javascript':'text/css'])
 }
+for(const name of readdirSync('kit/foley')){
+  if(name.endsWith('.wav'))files.set('/kit/foley/'+name,[readFileSync('kit/foley/'+name),'audio/wav'])
+}
 files.set('/table.js',[readFileSync('table.js'),'application/javascript'])
 files.set('/jersey.woff2',[readFileSync('node_modules/@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2'),'font/woff2'])
 files.set('/phaser.js',[readFileSync('node_modules/phaser/dist/phaser.min.js'),'application/javascript'])
@@ -37,7 +40,7 @@ const http = createServer(async (req,res)=>{
   const path = req.url.split('?')[0]
   const file = files.get(path==='/'?'/index.html':path)
   if(file){
-    res.writeHead(200,{'Content-Type':file[1]+'; charset=utf-8'})
+    res.writeHead(200,{'Content-Type':file[1]==='audio/wav'?file[1]:file[1]+'; charset=utf-8'})
     return res.end(file[0])
   }
   if(path==='/qr'){

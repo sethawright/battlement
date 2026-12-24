@@ -1,3 +1,4 @@
+import {soundSets,matchSounds} from './kit/foley.js'
 import {castleSecured,scoreFrame} from './rules.js'
 // The shared screen conducts the march. A handset can opt in independently.
 const $=id=>document.getElementById(id)
@@ -54,7 +55,7 @@ export function unlockAudio(play){
 enabled.onchange=()=>{
   localStorage['battlement.'+role]=String(enabled.checked)
   toggle(enabled.checked)
-  if(enabled.checked)bugle([62,69])
+  if(enabled.checked&&currentGame==='battlement')bugle([62,69])
 }
 $('mute').onclick=()=>enabled.click()
 
@@ -165,30 +166,37 @@ function tick(t,high){
   note(effects,t,high?1570:1160,.31,.095,'triangle',850)
   note(effects,t+.017,740,.14,.068)
 }
-// Sounds for the games in games/. Each update can name one or several.
-const chirp=(t,from,to,amp=.25,length=.12)=>note(effects,t,from,amp,length,'triangle',to)
-const cues={
-  tap:t=>chirp(t,560,240,.2,.09),
-  card:t=>{burst(effects,t,2600,.34,.07);chirp(t,420,210,.14,.08)},
-  shuffle:t=>{for(let i=0;i<7;i++)burst(effects,t+i*.055,2200+i*160,.26,.06)},
-  chip:t=>{for(let i=0;i<3;i++)note(effects,t+i*.05,1900+i*260,.14,.07)},
-  turn:t=>{chirp(t,620,740,.17);chirp(t+.11,830,930,.17)},
-  tick:t=>tick(t,true),
-  good:t=>bugle([67,72,76]),
-  bad:t=>chirp(t,240,70,.4,.5),
-  hit:t=>chirp(t,430,240,.34),
-  knock:t=>{burst(effects,t,1500,.5,.09);chirp(t,300,150,.4,.12)},
-  kick:t=>{burst(effects,t,700,.5,.09,'lowpass');chirp(t,190,80,.5,.13)},
-  launch:t=>cannon(t),
-  boom:t=>{burst(effects,t,700,.95,.75,'lowpass');note(effects,t,92,.6,.6,'sine',32)},
-  crash:t=>{burst(effects,t,3400,.55,.3);burst(effects,t+.05,900,.6,.45,'lowpass')},
-  whistle:t=>{note(effects,t,2350,.2,.16,'sine',2420);note(effects,t+.19,2350,.22,.42,'sine',2440)},
-  cheer:t=>{for(let i=0;i<6;i++)burst(effects,t+i*.09,1100+i*140,.3,.42);bugle([67,71,74,79])},
-  splash:t=>{burst(effects,t,1700,.5,.4);chirp(t,520,130,.25,.3)},
-  slide:t=>burst(effects,t,2100,.24,.35),
-  reveal:t=>bugle([60,67,72]),
-  win:t=>bugle([60,64,67,72,76]),
-  lose:t=>bugle([64,60,55])
+// Preload only the room's effects. The TV supplies its own sample player.
+const samplesByName=new Map()
+let loadedKind,currentGame
+function preload(kind){
+  if(loadedKind===kind||ctx.sample)return
+  loadedKind=kind
+  for(const name of new Set(Object.values(soundSets[kind]??{}).flat())){
+    if(samplesByName.has(name))continue
+    const pending=fetch('/kit/foley/'+name+'.wav')
+      .then(r=>{if(!r.ok)throw Error(name);return r.arrayBuffer()})
+      .then(data=>ctx.decodeAudioData(data))
+      .catch(()=>{samplesByName.delete(name);return null})
+    samplesByName.set(name,pending)
+  }
+}
+const recent=new Map()
+function playEffect(name,index){
+  const t=ctx.currentTime
+  if(!index&&t-(recent.get(name)??-Infinity)<(name==='wing'?.24:.065))return
+  recent.set(name,t)
+  const delay=index*.14
+  const gain=name==='wing'?.22:name==='tap'?.38:.82
+  if(ctx.sample)return ctx.sample(name,delay,gain)
+  samplesByName.get(name)?.then(buffer=>{
+    if(!buffer||!enabled.checked||ctx.currentTime-t>.3)return
+    const source=ctx.createBufferSource(),level=ctx.createGain()
+    source.buffer=buffer
+    level.gain.value=gain
+    source.connect(level).connect(effects)
+    source.start(Math.max(ctx.currentTime,t+delay))
+  })
 }
 export function sound(r,prev,clock,preparing){
   // Reconnected tabs may need a fresh gesture before they can play.
@@ -206,50 +214,17 @@ export function sound(r,prev,clock,preparing){
       window.addEventListener('keydown',resume)
     }
   }
+  currentGame=r.kind??'battlement'
   if(!ctx||!enabled.checked||ctx.state!=='running')return
-  const g=r.game,old=prev?.game
+  const g=r.game,old=prev&&prev.kind===r.kind&&prev.code===r.code?prev.game:null
+  if(currentGame!=='battlement'){
+    if(!prev||prev.code!==r.code)levels()
+    preload(r.kind)
+    if(!g){recent.clear();return}
+    matchSounds(r.kind,g,old).forEach(playEffect)
+    return
+  }
   if(!g){pattern='';return}
-  if(g.cue){
-    if(old?.cue&&g.cue.id!==old.cue.id)for(const name of [g.cue.sound].flat())cues[name]?.(ctx.currentTime)
-    return
-  }
-  if(r.kind==='backgammon'){
-    if(g.phase==='results'&&old?.phase!=='results')bugle([60,64,67,72])
-    else if(g.step!==old?.step)note(effects,ctx.currentTime,560,.22,.12,'triangle',210)
-    return
-  }
-  if(r.kind==='cribbage'){
-    if(g.phase==='results'&&old?.phase!=='results')bugle([60,64,67,72])
-    else if(g.note!==old?.note)note(effects,ctx.currentTime,430,.18,.08,'triangle',240)
-    return
-  }
-  if(r.kind==='chess'){
-    if(g.phase==='results'&&old?.phase!=='results')bugle([60,64,67,72])
-    else if(g.last&&g.last.san!==old?.last?.san)note(effects,ctx.currentTime,540,.25,.1,'triangle',210)
-    return
-  }
-  if(r.kind==='skytilt'){
-    if(g.event===old?.event||!g.sound)return
-    const t=ctx.currentTime
-    if(g.sound==='launch')bugle([60,67])
-    if(g.sound==='clash'){
-      burst(effects,t,4100,.44,.17)
-      note(effects,t,1080,.23,.3,'triangle',740)
-    }
-    if(g.sound==='ring')bugle([72,76,79])
-    if(g.sound==='point')bugle([64,69])
-    if(g.sound==='win')bugle([57,64,69,73,76,81])
-    return
-  }
-  if(r.kind==='crosscourt'){
-    if(g.event===old?.event||!g.sound)return
-    const t=ctx.currentTime
-    if(g.sound==='hit')note(effects,t,410+Math.min(16,g.rally)*35,.34,.12,'triangle',260)
-    if(g.sound==='miss')note(effects,t,228,.45,.52,'triangle',55)
-    if(g.sound==='serve')note(effects,t,650,.26,.18,'sine',920)
-    if(g.sound==='win')bugle([62,66,69,74])
-    return
-  }
   const t=ctx.currentTime,phase=g.phase,left=clock(r)
   const timing=['choose','arm','repair','last','battle'].includes(phase)
   const urgent=timing&&left<=5

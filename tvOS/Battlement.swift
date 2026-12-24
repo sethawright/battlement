@@ -33,40 +33,37 @@ struct Display: View {
     @AppStorage("effects") private var effects = true
     @State private var entry = ""
     @State private var needsResume = false
-    @State private var picking = true
+    private enum Route: Hashable { case room, menu, server }
+    @State private var path: [Route] = []
+    private var picking: Bool { !path.contains(.room) }
     @State private var lastGame: ArcadeGame?
     @FocusState private var focusedGame: ArcadeGame?
     @State private var art: [String: CGImage] = [:]
     private static let siegeArt = Bundle.main.url(forResource: "battlement", withExtension: "png")
         .flatMap { UIImage(contentsOfFile: $0.path) }
-    @State private var configuring = false
-    @State private var editingServer = false
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        ZStack {
-            LinearGradient(colors: [Color(red: 0.12,green: 0.12,blue: 0.23), ink],
-                           startPoint: .top, endPoint: .bottom).ignoresSafeArea()
-            if editingServer {
-                settings
-            } else if configuring {
-                roomMenu
-            } else if picking {
-                gamePicker
-            } else if !room.status.isEmpty {
-                VStack(spacing: 36) {
-                    banner
-                    Text(room.status).font(.headline)
-                    Button("Rooms & sound", action: configure)
+        NavigationStack(path: $path) {
+            gamePicker
+                .background(backdrop)
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(for: Route.self) { route in
+                    ZStack {
+                        backdrop
+                        switch route {
+                        case .menu: roomMenu
+                        case .server: settings
+                        case .room: roomScreen
+                        }
+                    }
+                    .toolbar(.hidden, for: .navigationBar)
                 }
-            } else if let state = room.snapshot {
-                if let game = state.game, let image = room.image {
-                    battlefield(state,game,image)
-                        .focusable()
-                        .focusEffectDisabled()
-                } else {
-                    lobby(state)
-                }
+        }
+        .onChange(of: path) { old, next in
+            if old.contains(.room) && !next.contains(.room) {
+                room.leave()
+                focusedGame = lastGame
             }
         }
         .foregroundStyle(cream)
@@ -94,17 +91,39 @@ struct Display: View {
         .onChange(of: music) { _, enabled in room.music = enabled }
         .onChange(of: effects) { _, enabled in room.effects = enabled }
         .onPlayPauseCommand {
-            if editingServer { editingServer = false }
-            else if configuring { configuring = false }
+            if path.last == .server || path.last == .menu { path.removeLast() }
             else { configure() }
         }
     }
 
-    private func chooseGame() {
-        configuring = false
-        room.leave()
-        picking = true
+    private var backdrop: some View {
+        LinearGradient(colors: [Color(red: 0.12,green: 0.12,blue: 0.23), ink],
+                       startPoint: .top, endPoint: .bottom).ignoresSafeArea()
     }
+
+    @ViewBuilder private var roomScreen: some View {
+        if !room.status.isEmpty {
+            VStack(spacing: 36) {
+                banner
+                Text(room.status).font(.headline)
+                Button("Rooms & sound", action: configure)
+            }
+        } else if let state = room.snapshot {
+            if let game = state.game, let image = room.image {
+                battlefield(state,game,image)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(state.kind?.title ?? "Game")
+                    .accessibilityIdentifier("gameSurface")
+                    .focusable()
+                    .focusEffectDisabled()
+                    .ignoresSafeArea()
+            } else {
+                lobby(state)
+            }
+        }
+    }
+
+    private func chooseGame() { path = [] }
 
     // One shelf for each category. Up and down change category, left and right
     // change game, and a shelf remembers the game that was last in focus.
@@ -128,8 +147,6 @@ struct Display: View {
                     withAnimation { reader.scrollTo(game.category, anchor: .center) }
                 }
             }
-            Text("Select a game to create a room, then scan the QR code with your phones.")
-                .font(.callout).frame(maxWidth: .infinity)
         }
         .defaultFocus($focusedGame, lastGame ?? ArcadeGame.all.first)
     }
@@ -148,7 +165,7 @@ struct Display: View {
     private func tile(_ game: ArcadeGame) -> some View {
         Button {
             lastGame = game
-            picking = false
+            path = [.room]
             room.connect(to: server, creating: game)
         } label: {
             VStack(spacing: 0) {
@@ -239,12 +256,11 @@ struct Display: View {
 
     private func configure() {
         entry = ""
-        configuring = true
+        path.append(.menu)
     }
 
     private func watch(_ code: String) {
-        configuring = false
-        picking = false
+        path = [.room]
         room.connect(to: server, joining: code)
     }
 
@@ -253,7 +269,7 @@ struct Display: View {
             Text(room.snapshot.map { "Room " + $0.code } ?? "Rooms").font(.title.bold()).foregroundStyle(gold)
             Text("Switching the TV leaves phone players in their current room.").font(.callout)
             HStack(spacing: 36) {
-                Button("Back") { configuring = false }
+                Button("Back") { path.removeLast() }
                 if !picking { Button("Choose game", action: chooseGame) }
                 if room.snapshot == nil, let code = room.lastRoom {
                     Button("Rejoin " + code) { watch(code) }
@@ -270,11 +286,10 @@ struct Display: View {
             HStack(spacing: 36) {
                 Button(music ? "Music on" : "Music off") { music.toggle() }
                 Button(effects ? "Effects on" : "Effects off") { effects.toggle() }
-                Button("Server settings") { draft = server; editingServer = true }
+                Button("Server settings") { draft = server; path.append(.server) }
             }
             Text("Play/Pause opens this menu during a match. The game keeps running.").font(.callout)
         }.frame(maxWidth: 1140)
-        .onExitCommand { configuring = false }
     }
 
     private var settings: some View {
@@ -284,16 +299,14 @@ struct Display: View {
             TextField("hostname:port", text: $draft)
                 .keyboardType(.URL).autocorrectionDisabled().textInputAutocapitalization(.never)
             HStack(spacing: 40) {
-                Button("Cancel") { editingServer = false }
+                Button("Cancel") { path.removeLast() }
                 Button("Connect") {
-                    editingServer = false
                     server = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-                    configuring = false
+                    path = picking ? [] : [.room]
                     if !picking { room.connect(to: server) }
                 }.disabled(Room.endpoint(draft) == nil)
             }
         }.frame(maxWidth: 920)
-        .onExitCommand { editingServer = false }
     }
 
     private func lobby(_ state: Snapshot) -> some View {
@@ -312,7 +325,7 @@ struct Display: View {
                 QR(link: "http://\(server)/?room=\(state.code)&game=\(game.id)")
                 VStack(alignment: .leading, spacing: 12) {
                     Text("SCAN TO PLAY").tracking(3).font(.headline).foregroundStyle(gold)
-                    Text(state.code).font(.system(size: 100, weight: .black, design: .monospaced)).tracking(8)
+                    Text(state.code).accessibilityIdentifier("roomCode").font(.system(size: 100, weight: .black, design: .monospaced)).tracking(8)
                     Text("On the same Wi-Fi, open").font(.callout)
                     Text(server).font(.system(size: 32, weight: .bold, design: .monospaced))
                 }
@@ -345,59 +358,31 @@ struct Display: View {
     }
 
     private func battlefield(_ state: Snapshot, _ game: Snapshot.Game, _ image: CGImage) -> some View {
-        VStack(spacing: 14) {
-            HStack {
-                if let kind = state.kind, kind != .battlement {
-                    Text(kind.title.uppercased()).foregroundStyle(gold)
-                } else if let round = game.round, let rounds = game.rounds {
-                    Text("ROUND \(round)/\(rounds)").foregroundStyle(gold)
-                }
-                Spacer()
-                Text(game.heading(now: state.now).uppercased()).bold()
-                Spacer()
-                Text(game.clock(now: state.now)).monospacedDigit().foregroundStyle(gold)
-                Image(systemName: "playpause.circle").accessibilityLabel("Rooms and sound")
-                Text("  ·  \(state.code)").foregroundStyle(.secondary)
-            }.font(.system(size: 36, weight: .bold, design: .rounded))
-            Image(decorative: image, scale: 1).resizable().interpolation(state.kind?.module == true ? .medium : .none)
-                .aspectRatio(1.8, contentMode: .fit)
-                .overlay(Rectangle().stroke(gold.opacity(0.55),lineWidth: 3))
-            if game.phase == "results" {
-                VStack(spacing: 10) {
-                    Text(state.replayHint).foregroundStyle(gold).bold()
-                    if let captain = state.players.first(where: { $0.id == state.leader }) {
-                        Text("Change players or settings? " + captain.name + " can select Return to lobby or press L.")
-                            .font(.callout)
+        // The board fills the TV, including overscan margins. Keep all four
+        // edges visible when adapting the 1296 x 720 canvas to 16:9.
+        Image(decorative: image, scale: 1)
+            .resizable().interpolation(state.kind?.module == true ? .medium : .none)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(alignment: .top) {
+                if state.kind == .battlement, game.phase != "results" {
+                    HStack(spacing: 24) {
+                        if let round = game.round, let rounds = game.rounds {
+                            Text("R\(round)/\(rounds)").foregroundStyle(gold)
+                        }
+                        Text(game.heading(now: state.now))
+                        Text(game.clock(now: state.now)).monospacedDigit().foregroundStyle(gold)
+                        ForEach(game.boards ?? []) { board in
+                            Text("\(board.name)  \(board.score)")
+                                .foregroundStyle(teams.indices.contains(board.id) ? teams[board.id] : cream)
+                        }
                     }
-                }.lineLimit(1).minimumScaleFactor(0.65)
-            } else {
-                if let game = state.kind, game.module {
-                    Text(game.tip).font(.callout)
-                } else if state.kind == .backgammon {
-                    Text("Drag a checker on your phone  ·  Lit points show where it can land  ·  Bear off all 15 to win").font(.callout)
-                } else if state.kind == .cribbage {
-                    Text(state.manual == true ? "Count hands and the crib on your phone  ·  Pegging is automatic" : "Play on your phone  ·  Go and scoring are automatic").font(.callout)
-                } else if state.kind == .chess {
-                    Text("Tap a piece on your phone, then a highlighted square.").font(.callout)
-                } else if state.kind == .skytilt {
-                    Text("Avoid lava  ·  Last rider flying scores  ·  First to five wins").font(.callout)
-                } else if state.kind == .crosscourt {
-                    Text("Defend your edge  ·  Three lives each  ·  Last paddle standing wins").font(.callout)
-                } else { scores(game) }
+                    .font(.system(size: 25, weight: .bold, design: .rounded))
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .padding(.horizontal, 20).padding(.vertical, 6)
+                    .background(ink.opacity(0.9), in: Capsule())
+                    .padding(.top, 8)
+                }
             }
-        }.frame(maxWidth: 1536)
-    }
-
-    private func scores(_ game: Snapshot.Game) -> some View {
-        HStack(spacing: 34) {
-            ForEach(game.boards ?? []) { board in
-                HStack(spacing: 12) {
-                    Text(board.name).bold().lineLimit(1)
-                    Text("\(board.score) pts").monospacedDigit()
-                    Text(board.detail(game.phase)).fontWeight(.medium)
-                }.foregroundStyle(teams.indices.contains(board.id) ? teams[board.id] : cream).frame(maxWidth: .infinity)
-            }
-        }.font(.system(size: 33, design: .rounded)).lineLimit(1).minimumScaleFactor(0.65)
     }
 }
 

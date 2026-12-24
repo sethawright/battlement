@@ -48,7 +48,7 @@ connected. Clients get the same clock as `r.now`.
 Every view has `phase`, `status` (a short headline shown above the TV picture)
 and `cue:{id,sound}`. Set `phase` to `results` when the game ends, with the
 outcome in `status`, such as `Ada wins!`. Raise `cue.id` to play `sound`, a name
-or a list of names from `cues` in `audio.js`. Do not call a phase `tally`.
+or a list of names from your game’s `soundSets` entry in `kit/foley.js`. Do not call a phase `tally`.
 
 ## view.js
 
