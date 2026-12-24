@@ -30,7 +30,7 @@ function kickoff(g,t){
   }
   for(const pad of g.pads){
     const p=g.field.find(p=>p.team===pad.team&&!p.pad)
-    Object.assign(pad,{p,x:0,y:0,aimX:dir(p.team),aimY:0,press:null,expires:0,swap:0})
+    Object.assign(pad,{p,x:0,y:0,aimX:dir(p.team),aimY:0,press:null,expires:0,swap:-75})
     p.pad=pad
   }
   g.since=g.n
@@ -167,19 +167,23 @@ function switchPads(g,auto){
       a.x=a.y=0
       if(a.auto)a.press=null
     }
-    if(a.auto||p===g.owner||p.slide||a.press!==null||g.n<a.swap)continue
+    const attack=g.owner??g.last
+    const defending=attack&&attack.team!==p.team
+    const cooldown=defending?42:75
+    if(a.auto||p===g.owner||p.slide||a.press!==null||g.n-a.swap<cooldown)continue
     let best=p
     for(const q of g.field){
       if(q.team===p.team&&!q.pad&&q.role!==4&&!q.down&&dist(q,g.ball)<dist(best,g.ball))best=q
     }
-    // Follow a completed pass, but never hand a held stick to an unrelated
-    // teammate just because the ball moved across the field.
-    const idle=!a.x&&!a.y
-    if(best!==p&&(best===g.owner||idle&&dist(p,g.ball)>dist(best,g.ball)+200)){
+    // Protect a held attacking run. On defense switch sooner, but only
+    // pull a moving player away when another defender is clearly closer.
+    const steering=a.x||a.y
+    const margin=defending?(steering?155:100):(steering?Infinity:200)
+    if(best!==p&&(best===g.owner||dist(p,g.ball)>dist(best,g.ball)+margin)){
       p.pad=null
       best.pad=a
       a.p=best
-      a.swap=g.n+75
+      a.swap=g.n
     }
   }
 }
@@ -307,7 +311,7 @@ function ball(g){
   for(const q of g.field){
     if(g.last.role===4&&g.n-g.kicked<20)continue
     if(q.down||q===g.last&&g.n-g.kicked<18)continue
-    const radius=q.role===4?26:g.shot&&g.n-g.kicked<30?20:human(q)?34:26
+    const radius=q.role===4?(g.shot?24:26):g.shot&&g.n-g.kicked<30?20:human(q)?34:26
     if(dist(q,b)<radius)return take(g,q)
   }
 }

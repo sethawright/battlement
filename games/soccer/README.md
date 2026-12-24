@@ -7,7 +7,7 @@ Play together against the computer or split up. Seats 1 and 3 play against 2 and
 - Drag on the left to run. The stick follows your thumb on long swipes. Lift to stop. On a keyboard use the arrows or WASD.
 - Aim with the stick and tap Kick or Space. Your last direction stays set when you lift your thumb. The arrow points to a teammate in your line or straight ahead into space. Aim at goal to shoot. Hold and release for more power. You can also run the ball straight into the net.
 - Tap without the ball to slide toward it. If a teammate has it, tap to call for a pass.
-- Keep steering to stay with your runner. Release to let the ring switch to a closer teammate. Your ring can also follow a teammate who receives the ball. After five seconds with the ball, your player shoots automatically.
+- On attack, keep steering to stay with your runner. On defense, the ring can switch to a teammate much closer to the ball. Lift your thumb to switch more readily. Your ring can also follow a teammate who receives the ball. After five seconds with the ball, your player shoots automatically.
 
 The boards keep the ball in play. No fouls, throw-ins or offside. Pick Easy, Normal or Tough and a 2, 3 or 5 minute match. The clock pauses for celebrations. Teams keep their ends after half-time.
 

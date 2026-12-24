@@ -308,3 +308,36 @@ test('quick shots while running toward either goal score through an open lane',(
     assert.equal(g.score[id],1)
   }
 })
+
+test('defense switches sooner while protecting a close chase and preventing rapid switches',()=>{
+  for(const [gap,steering,expected] of [[120,0,true],[120,1,false],[180,1,true],[90,0,false]]){
+    const g=start(people.slice(0,1))
+    advance(g,90)
+    const a=g.pads[0],p=a.p,q=g.field[3]
+    g.owner=g.field[5]
+    Object.assign(g.ball,{x:500,y:270})
+    Object.assign(q,{x:450,y:270})
+    Object.assign(p,{x:450-gap,y:270})
+    rules.input(g,0,{type:'run',x:steering,y:0},g.time)
+    advance(g,1)
+    assert.equal(a.p,expected?q:p)
+    if(expected){
+      Object.assign(g.ball,{x:p.x,y:p.y})
+      advance(g,1)
+      assert.equal(a.p,q,'no immediate switch back')
+    }
+  }
+})
+
+test('keeper still saves central shots but a shot just outside reach goes through',()=>{
+  for(const offset of [0,25]){
+    const g=start()
+    advance(g,90)
+    Object.assign(g.ball,{x:1075,y:270+offset})
+    boot(g,true)
+    boot(g,false)
+    advance(g,4)
+    if(offset===0)assert.equal(g.owner,g.field[9])
+    else assert.equal(g.score[0],1)
+  }
+})
