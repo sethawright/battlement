@@ -8,7 +8,6 @@ import {game as roles} from './games/roles/game.js'
 import {game as holdem} from './games/holdem/game.js'
 import {game as hearts} from './games/hearts/game.js'
 import {game as spades} from './games/spades/game.js'
-import {game as solitaire} from './games/solitaire/game.js'
 import {game as ohhell} from './games/ohhell/game.js'
 
 // Stable room identifiers are also used by the native TV picker.
@@ -33,6 +32,6 @@ const classics={
     brief:'Defend your edge. Each miss costs a life. Last paddle standing wins.'}
 }
 // Each of these lives in its own folder. See games/README.md.
-const modules={tanks,slotrace,soccer,golf,curling,telephone,roles,holdem,hearts,spades,solitaire,ohhell}
+const modules={tanks,slotrace,soccer,golf,curling,telephone,roles,holdem,hearts,spades,ohhell}
 const ready=Object.entries(modules).filter(([,g])=>!g.soon).map(([id,g])=>[id,{...g,module:true}])
 export const games=Object.freeze({...classics,...Object.fromEntries(ready)})

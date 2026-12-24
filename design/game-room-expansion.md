@@ -15,6 +15,6 @@ here.
 | Curling | gr-curling | Yes | |
 | Telephonic Drawings | gr-telephone | Yes | |
 | Secret Roles | gr-roles | Yes | |
-| Solitaire | gr-solitaire | Yes | |
+| Solitaire | gr-solitaire | Yes | Removed from Game Room after launch |
 | Spades | gr-spades | Yes | Uses the kit from Hearts |
 | Oh Hell | gr-ohhell | Yes | Uses the kit from Hearts |

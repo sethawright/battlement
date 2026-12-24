@@ -21,7 +21,6 @@ player can add bots. All human players select **Ready**, then the host starts.
 | [Texas Hold’em](games/holdem/README.md) | 2–8 | Win every play chip at the table. |
 | [Hearts](games/hearts/README.md) | 4 | Dodge the hearts and the queen of spades. |
 | [Spades](games/spades/README.md) | 4 | Make your bid with the partner across from you. |
-| [Solitaire](games/solitaire/README.md) | 1 | Build all four suits from ace to king. |
 | [Oh Hell](games/ohhell/README.md) | 3–7 | Take exactly the tricks you bid. |
 | **Board & party** | | |
 | [Backgammon](#backgammon) | 1–2 | Bring all 15 checkers home and bear them off first. |

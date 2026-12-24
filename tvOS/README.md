@@ -12,7 +12,7 @@ The Mac runs the existing game server and must stay awake during play.
 3. Open `Battlement.xcodeproj` in Xcode. Select the Battlement target, choose
    your team under Signing & Capabilities and select the paired TV as the
    destination. Run the app on tvOS 17 or later and allow local network access.
-4. Pick any of the 18 games with the remote. Left and right move along a shelf,
+4. Pick any of the 17 games with the remote. Left and right move along a shelf,
    up and down change category. Selecting a game creates its room. The display
    connects to `SethMini.local:3211`. Press Play/Pause and select Server
    settings to change the address. If phones cannot resolve the hostname, use
