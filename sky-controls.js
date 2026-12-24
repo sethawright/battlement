@@ -53,27 +53,29 @@ export function skyControls(send){
     const g=r.game
     if(watch)paintSky(ctx,r)
     if(!player)return
-    const final=g.phase==='results',p=g.riders[player.id]
-    if(final||g.phase==='point')reset()
+    const final=g.phase==='results',p=g.riders.find(q=>q.id===player.id)
+    if(final||p.out||g.phase==='point')reset()
     else if(round!==g.round){reset();round=g.round}
     $('pad').style.setProperty('--player',silks[p.id])
     $('identity').style.color=silks[p.id]
     set('identity',r.code+' / P'+(p.id+1)+' · '+p.name+' · '+p.score+' / '+g.goal)
     $('standby').hidden=true
     $('flight').hidden=final
+    for(const button of buttons)button.disabled=!!p.out||g.phase==='point'
     $('controls').hidden=!final
     $('actions').hidden=r.me!==r.leader
     if(final){
-      set('message',g.riders[g.winner].name+' wins!')
-      set('cue',r.players.filter(q=>q.ready).length+' / 2 READY')
+      set('message',g.riders.find(q=>q.id===g.winner).name+' wins!')
+      set('cue',r.players.filter(q=>q.ready).length+' / '+g.riders.length+' READY')
       set('fire',resultAction(r))
       set('aux','Return to lobby')
       $('track').disabled=false
       set('feedback','Final score · '+g.riders.map(p=>p.score).join(' – '))
       return
     }
-    set('message',g.phase==='point'?g.riders[g.scorer].name+' +1':g.phase==='launch'?'Get ready':g.ring?'Catch the ring!':'Fly higher')
-    set('feedback',g.ring?'Fly through the gold ring to score.':'Tap or hold Flap to climb. Strike from above.')
+    const scorer=g.riders.find(q=>q.id===g.scorer)
+    set('message',g.phase==='point'?(scorer?scorer.name+' +1':'Draw'):p.out?'Out · '+p.out:g.phase==='launch'?'Get ready':g.ring?'Catch the ring!':'Fly higher')
+    set('feedback',p.out?'Back next round · '+g.riders.filter(q=>!q.out).length+' still flying':g.ring?'Fly through the gold ring to score.':'Flap to climb. Strike from above. Avoid lava!')
   }
   return {update,reset}
 }

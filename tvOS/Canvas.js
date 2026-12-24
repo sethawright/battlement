@@ -92,7 +92,7 @@ function render(surface, message) {
   if(message==="backgammon")return backCover(new Canvas(surface))
   if(message==="cribbage")return cribCover(new Canvas(surface))
   if(message==="chess")return chessCover(new Canvas(surface))
-  if(message==="")return skyCover(new Canvas(surface))
+  if(message===""||message==="skytilt")return skyCover(new Canvas(surface))
   const state = JSON.parse(message)
   if(loadGame.has(state.kind)) {
     const canvas = new Canvas(surface)

@@ -8,7 +8,7 @@ player can add bots. All human players select **Ready**, then the host starts.
 | --- | --- | --- |
 | **Action** | | |
 | [Battlement](#battlement) | 2–3 | Defend your forts and outscore the other captains. |
-| [Skytilt](#skytilt) | 2 | Meet your rival in midair and score from above. |
+| [Skytilt](#skytilt) | 2–4 | Outfly your rivals above a lake of lava. |
 | [Crosscourt](#crosscourt) | 4 | Keep the ball off your edge and be the last paddle standing. |
 | [Tank Artillery](games/tanks/README.md) | 2–6 | Read the wind and be the last tank rolling. |
 | **Sports** | | |
@@ -79,12 +79,14 @@ the 50-move rule end the game in a draw. To swap colors, select **Rematch** afte
 
 ## Skytilt
 
-Invite a second rider or add a bot. Steer with the left and right buttons,
+Invite friends or add bots for two to four riders. Steer with the left and right buttons,
 tap or hold **Flap** to climb, and use **Dive** to drop through a platform.
 On a keyboard, use **← / →** or **A / D** to steer, **Space** to flap and
 **↓** or **S** to dive. Flying past either edge brings you out on the other side.
 
-The higher rider earns a point on contact. Level hits knock both riders back.
+A strike from above knocks the lower rider out for the round. Level hits bounce.
+Touch the lava and you're out too. The last rider flying scores one point.
+If everyone falls in together, nobody scores. All riders return next round.
 After 18 seconds without a score, fly through the moving gold ring to take
 the point. First to five wins.
 

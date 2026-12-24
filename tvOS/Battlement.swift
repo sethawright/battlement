@@ -304,8 +304,8 @@ struct Display: View {
         let game = state.kind ?? .battlement
         let count = game.capacity
         let compact = count > 4
-        let palette: [Color] = game.module ? seatColors : court ? [.pink,.cyan,gold,.mint] : teams + [.mint]
-        let labels = game.module ? (1...10).map(String.init) : court ? ["↓","↑","←","→"] : ["◆","▲","●","■"]
+        let palette: [Color] = game.module || sky ? seatColors : court ? [.pink,.cyan,gold,.mint] : teams + [.mint]
+        let labels = game.module || sky ? (1...10).map(String.init) : court ? ["↓","↑","←","→"] : ["◆","▲","●","■"]
         return VStack(spacing: 32) {
             cover(state.kind ?? .battlement).frame(maxHeight: 250)
             HStack(alignment: .center, spacing: 56) {
@@ -318,7 +318,7 @@ struct Display: View {
                 }
                 Divider().frame(height: 270)
                 VStack(alignment: .leading, spacing: compact ? 8 : 24) {
-                    Text(game.module ? "\(state.players.count) / \(count)   ·   \(game.title.uppercased())" : crib ? "\(state.players.count) / 4   ·   FIRST TO 121" : duel ? "\(state.players.count) / 2   ·   \(state.kind?.title.uppercased() ?? "")" : sky ? "\(state.players.count) / 2 RIDERS   ·   FIRST TO 5" : court ? "\(state.players.count) / 4 PLAYERS   ·   3 LIVES" : "\(state.players.count) / 3 CAPTAINS   ·   \(state.rounds) ROUNDS")
+                    Text(game.module ? "\(state.players.count) / \(count)   ·   \(game.title.uppercased())" : crib ? "\(state.players.count) / 4   ·   FIRST TO 121" : duel ? "\(state.players.count) / 2   ·   \(state.kind?.title.uppercased() ?? "")" : sky ? "\(state.players.count) / \(count) RIDERS   ·   FIRST TO 5" : court ? "\(state.players.count) / 4 PLAYERS   ·   3 LIVES" : "\(state.players.count) / 3 CAPTAINS   ·   \(state.rounds) ROUNDS")
                         .font(.headline).foregroundStyle(gold)
                     ForEach(0..<count, id: \.self) { id in
                         HStack {
@@ -335,7 +335,7 @@ struct Display: View {
                     }
                 }.frame(width: 510).font(.system(size: compact ? 28 : 34, design: .rounded))
             }.font(.system(size: 34, design: .rounded))
-            Text(game.module ? (count == 1 ? "Scan with your phone, tap Ready, then start the game." : game.bots ? "The first player can add bots. Everyone taps Ready, then the host starts the game." : "Everyone needs a phone. Tap Ready, then the host starts the game.") : crib ? (state.manual == true ? "Manual counting  ·  Count your own hand and your crib. Seats 1 and 3 team up with four players." : "Automatic counting  ·  The host can switch to manual on their phone. With four, seats 1 and 3 team up.") : duel ? "Invite a friend or tap Add bot on your phone. Tap Ready, then start the game." : sky ? "Invite a rival or add a bot. Both riders ready up, then the host starts." : court ? "Fill four seats with players or bots. Everyone taps Ready, then the host starts the game." : "The first captain can add bots. Everyone taps Ready, then the captain starts the game.")
+            Text(game.module ? (count == 1 ? "Scan with your phone, tap Ready, then start the game." : game.bots ? "The first player can add bots. Everyone taps Ready, then the host starts the game." : "Everyone needs a phone. Tap Ready, then the host starts the game.") : crib ? (state.manual == true ? "Manual counting  ·  Count your own hand and your crib. Seats 1 and 3 team up with four players." : "Automatic counting  ·  The host can switch to manual on their phone. With four, seats 1 and 3 team up.") : duel ? "Invite a friend or tap Add bot on your phone. Tap Ready, then start the game." : sky ? "Invite friends or add bots for 2–4 riders. Everyone taps Ready, then the host starts." : court ? "Fill four seats with players or bots. Everyone taps Ready, then the host starts the game." : "The first captain can add bots. Everyone taps Ready, then the captain starts the game.")
                 .font(.callout)
             HStack(spacing: 46) {
                 Button("Rooms & sound", action: configure)
@@ -380,7 +380,7 @@ struct Display: View {
                 } else if state.kind == .chess {
                     Text("Tap a piece on your phone, then a highlighted square.").font(.callout)
                 } else if state.kind == .skytilt {
-                    Text("Flap to climb  ·  Strike from above  ·  First to five wins").font(.callout)
+                    Text("Avoid lava  ·  Last rider flying scores  ·  First to five wins").font(.callout)
                 } else if state.kind == .crosscourt {
                     Text("Defend your edge  ·  Three lives each  ·  Last paddle standing wins").font(.callout)
                 } else { scores(game) }

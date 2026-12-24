@@ -33,17 +33,20 @@ console.log(JSON.stringify({kind:'crosscourt',code:'DEMO',players,now:5000,me:nu
 
 import {startSky,tickSky} from '../../skytilt.js'
 const pilots=players.slice(0,2)
-const duel=startSky(pilots,0)
-const skyFrame=()=>console.log(JSON.stringify({kind:'skytilt',code:'DEMO',players:pilots,now:duel.time,me:null,game:duel}))
-skyFrame()
-for(let t=20;t<9000;t+=20){
-  const event=duel.event
-  tickSky(duel,t)
-  if(duel.event!==event||t===2940)skyFrame()
+if(!only||only==='skytilt')for(const count of [4,3,2]){
+  const riders=players.slice(0,count)
+  const sky=startSky(riders,0)
+  const frame=()=>log(JSON.stringify({kind:'skytilt',code:'DEMO',players:riders,now:sky.time,me:null,game:sky}))
+  frame()
+  for(let t=20;t<7000;t+=20){
+    const event=sky.event
+    tickSky(sky,t)
+    if(sky.event!==event||t===2940)frame()
+  }
+  sky.riders[0].score=5
+  Object.assign(sky,{phase:'results',winner:0,scorer:0,reason:'High strike',sound:'win',event:sky.event+1})
+  frame()
 }
-duel.riders[0].score=5
-Object.assign(duel,{phase:'results',winner:0,scorer:0,reason:'High strike',sound:'win',event:duel.event+1})
-skyFrame()
 
 import {startChess,chessInput} from '../../chess-game.js'
 const chess=startChess(pilots)

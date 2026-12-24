@@ -598,7 +598,7 @@ function screenView(r){
   }else if(r.kind==='skytilt'){
     txt('phase','Skytilt')
     txt('clock',final?'Final':'Bout '+g.round)
-    txt('tip',r.me===null?'Strike from above · First to five':'← → steer · Space flap · ↓ dive')
+    txt('tip',r.me===null?'Avoid lava · Last rider flying scores · First to five':'← → steer · Space flap · ↓ dive')
   }else if(r.kind==='crosscourt'){
     txt('phase','Crosscourt')
     txt('clock',final?'Final':g.phase==='serve'?'Serve':'Rally '+g.rally)

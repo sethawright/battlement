@@ -1,5 +1,5 @@
 // Brass-winged couriers above a chain of drifting gardens.
-export const silks=['#ff795d','#76caff']
+export const silks=['#ff795d','#76caff','#ffd166','#5fe0a5']
 const night='#15182f', ivory='#fff4cc', gold='#ffd467'
 function box(c,x,y,w,h,color){
   c.fillStyle=color
@@ -50,13 +50,25 @@ function horizon(c){
     box(c,x+25,y-30,5,30,'#32536a')
     box(c,x+29,y-30,18,9,'#ffd476')
   }
-  box(c,0,654,1296,66,night)
-  for(let i=0;i<1296;i+=36){
-    box(c,i,658,34,53,'#293953')
-    box(c,i,663,34,9,'#476175')
-    box(c,i+7,679,17,21,'#1b2642')
+}
+function magma(c,now,top){
+  // Hot surface, drifting crust and rising sparks.
+  box(c,0,top,1296,720-top,'#ac2038')
+  box(c,0,top,1296,40,'#ef3d21')
+  box(c,0,top,1296,17,'#ff941c')
+  box(c,0,top,1296,5,'#fff784')
+  for(let i=0;i<36;i++){
+    const t=now/330+i*1.6
+    const x=i*36,h=Math.round(3+3*Math.sin(t))
+    box(c,x,top-h,36,5,'#ffed71')
+    box(c,x,top+9+h,23,6,'#ffca2b')
+    box(c,x,top+26+h*2,36,12,'#ed4220')
+    box(c,x,top+48+h,30,13,'#761937')
+    if(i%3===0){
+      const y=(now/24+i*47)%51
+      box(c,x+14+9*Math.sin(t),top-y,5,6,y<28?'#ffea74':'#ff7732')
+    }
   }
-  box(c,0,654,1296,6,gold)
 }
 function dock(c,{x,y,w}){
   for(let i=0;i<9;i++){
@@ -77,7 +89,7 @@ function dock(c,{x,y,w}){
   circle(c,x,y+33,6,'#aa6339')
 }
 function rider(c,p,now){
-  const tint=silks[p.id],shade=p.id?'#2452a4':'#ae3344'
+  const tint=silks[p.id],shade=['#ae3344','#2452a4','#bd6525','#187c69'][p.id]
   const palette={k:night,t:tint,s:shade,g:gold,w:ivory,b:'#966036',v:'#32687b',a:'#a3f7da'}
   const sprite=(rows,x,y)=>{
     rows.forEach((row,j)=>{
@@ -110,9 +122,10 @@ function rider(c,p,now){
   c.restore()
   c.restore()
 }
-let landscape
+let landscape,layout
 export function paintSky(c,{game:g,now}){
-  if(!landscape){
+  if(layout!==g.riders.length){
+    layout=g.riders.length
     landscape=document.createElement('canvas')
     landscape.width=1296
     landscape.height=720
@@ -121,26 +134,38 @@ export function paintSky(c,{game:g,now}){
     g.ports.forEach(port=>dock(bg,port))
   }
   c.drawImage(landscape,0,0,1296,720)
+  magma(c,now,g.lava)
   if(g.ring){
     for(let i=0;i<20;i++){
       const a=now*.003+i*Math.PI/10
       circle(c,g.ring.x+44*Math.cos(a),g.ring.y+44*Math.sin(a),i%2?5:8,i%2?ivory:gold)
     }
   }
-  for(const p of g.riders){
-    const x=p.id?1048:248,color=silks[p.id]
-    box(c,x-220,12,440,56,night)
-    box(c,x-220,66,440,5,color)
-    label(c,p.name,x-75,49,28,color,245)
+  const slot=1296/g.riders.length
+  for(const [i,p] of g.riders.entries()){
+    const x=slot*(i+.5),color=silks[p.id],w=Math.min(472,slot-16)
+    box(c,x-w/2,10,w,60,night)
+    box(c,x-w/2,66,w,5,p.out?'#52526b':color)
+    label(c,'P'+(p.id+1),x-w/2+30,49,24,color)
+    label(c,p.name,x-31,49,26,p.out?'#a5a6bb':ivory,w-178)
+    const end=x+w/2-16
     for(let n=0;n<g.goal;n++){
-      circle(c,x+76+29*n,40,10,n<p.score?gold:'#465674')
+      circle(c,end-19*(4-n),40,7,n<p.score?gold:'#465674')
     }
-    if(g.phase==='point'&&p.id!==g.scorer&&Math.floor(now/95)%2)continue
+    if(p.out){
+      const t=(now-p.outAt)/550
+      if(t<1)for(let n=0;n<12;n++){
+        const vx=(n-5.5)*18
+        box(c,p.x+vx*t,p.y-(95+n%3*35)*4*t*(1-t),9,9,n%2?color:gold)
+      }
+      label(c,'OUT',x,93,19,ivory)
+      continue
+    }
     for(const offset of [0,p.x<648?1296:-1296]){
       if(offset!==0&&Math.abs(p.x-648)<550)continue
       const x=p.x+offset
       rider(c,{...p,x},now)
-      const tag=p.y<174?p.y+10:p.y-96
+      const tag=p.y<191?p.y+10:p.y-96
       box(c,x-20,tag,40,20,night)
       label(c,'P'+(p.id+1),x,tag+16,17,color)
     }
@@ -152,23 +177,26 @@ export function paintSky(c,{game:g,now}){
       box(c,g.spark.x+Math.cos(a)*90*t,g.spark.y+Math.sin(a)*90*t,9,9,i%2?gold:ivory)
     }
   }
-  label(c,'FIRST TO '+g.goal,648,48,26,gold,275)
+  box(c,371,669,554,40,night)
   if(g.phase==='flight'){
-    label(c,g.ring?'FLY THROUGH THE GOLD RING':'HIGHER RIDER SCORES',648,699,24,ivory)
+    label(c,g.ring?'FLY THROUGH THE GOLD RING':g.riders.filter(p=>!p.out).length+' FLYING   ·   FIRST TO '+g.goal,648,697,24,ivory)
     return
   }
+  label(c,'ROUND '+g.round+'   ·   FIRST TO '+g.goal,648,697,24,gold)
+  const scorer=g.riders.find(p=>p.id===g.scorer)
   const title=g.phase==='launch'?'Launch in '+Math.max(1,Math.ceil((g.until-now)/1000)):
-    g.riders[g.scorer].name+(g.phase==='results'?' wins!':' +1')
+    !scorer?'Draw':scorer.name+(g.phase==='results'?' wins!':' +1')
   box(c,328,187,640,124,night)
   box(c,328,187,640,5,gold)
   label(c,title,648,252,48,ivory,592)
-  label(c,g.phase==='launch'?'Flap to climb  ·  Dive to strike':g.reason,648,290,26,gold,598)
+  label(c,g.phase==='launch'?'Strike from above  ·  Avoid the lava':g.reason,648,290,26,gold,598)
 }
 export function skyCover(c){
   c.save()
   c.scale(512/1296,144/365)
   c.translate(0,-106)
   horizon(c)
+  magma(c,0,426)
   for(let id=0;id<2;id++){
     c.save()
     c.translate(id?1134:162,id?360:303)
