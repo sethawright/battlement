@@ -262,10 +262,25 @@ struct Snapshot: Decodable {
         else { return }
         let payload = try JSONEncoder().encode(request)
         try await socket.send(.string(String(decoding: payload, as: UTF8.self)))
-        while !Task.isCancelled {
-            let message = try await socket.receive()
+        // The server sends complete snapshots. Keep reading while the painter
+        // is busy so a slow frame cannot build up a queue of stale positions.
+        let (messages, continuation) = AsyncThrowingStream<String, Error>
+            .makeStream(bufferingPolicy: .bufferingNewest(1))
+        let reader = Task.detached {
+            do {
+                while !Task.isCancelled {
+                    if case .string(let text) = try await socket.receive() {
+                        continuation.yield(text)
+                    }
+                }
+                continuation.finish()
+            } catch {
+                continuation.finish(throwing: error)
+            }
+        }
+        defer { reader.cancel() }
+        for try await text in messages {
             try Task.checkCancellation()
-            guard case .string(let text) = message else { continue }
             let data = Data(text.utf8)
             if let notice = try? JSONDecoder().decode([String:String].self, from: data) {
                 if let error = notice["error"] {
@@ -284,11 +299,11 @@ struct Snapshot: Decodable {
             try Task.checkCancellation()
             audio?.submit(frame.game == nil ? nil : text, music: music, effects: effects)
             selected = frame.kind ?? .battlement
-            lastRoom = frame.code
+            if lastRoom != frame.code { lastRoom = frame.code }
             code = frame.code
             image = next
             snapshot = frame
-            status = ""
+            if !status.isEmpty { status = "" }
         }
     }
 }

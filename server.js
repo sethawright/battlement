@@ -122,7 +122,11 @@ function input(r,p,m,now){
       if(m.type==='lobby'&&p===leader(r)){
         toLobby(r)
         broadcast(r)
-      }else if(engine.input(r.game,p.id,m,r.time))broadcast(r)
+      }else if(engine.input(r.game,p.id,m,r.time)&&r.kind!=='soccer'){
+        // Soccer consumes input on its 60 Hz clock. Broadcasting on every
+        // pointer event would send the same position repeatedly before then.
+        broadcast(r)
+      }
       return
     }
     if(r.kind==='backgammon'){

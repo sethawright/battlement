@@ -145,7 +145,10 @@ function switchPads(g,auto){
     for(const q of g.field){
       if(q.team===p.team&&!q.pad&&q.role!==4&&!q.down&&dist(q,g.ball)<dist(best,g.ball))best=q
     }
-    if(best!==p&&(best===g.owner||dist(p,g.ball)>dist(best,g.ball)+200)){
+    // Follow a completed pass, but never hand a held stick to an unrelated
+    // teammate just because the ball moved across the field.
+    const idle=!a.x&&!a.y
+    if(best!==p&&(best===g.owner||idle&&dist(p,g.ball)>dist(best,g.ball)+200)){
       p.pad=null
       best.pad=a
       a.p=best
@@ -155,8 +158,9 @@ function switchPads(g,auto){
 }
 function run(p,x,y,speed){
   const k=speed/Math.max(1,Math.hypot(x,y))
-  p.vx+=(x*k-p.vx)*.32
-  p.vy+=(y*k-p.vy)*.32
+  const response=human(p)?(x||y ? .78 : 1):.32
+  p.vx+=(x*k-p.vx)*response
+  p.vy+=(y*k-p.vy)*response
 }
 function think(g,p,chaser){
   const b=g.ball,t=p.team,d=dir(t),end=goal(t),age=g.n-g.since

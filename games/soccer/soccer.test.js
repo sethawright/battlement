@@ -107,8 +107,11 @@ test('live room restricts movement to the sender and restores a seat by token',a
   const index=(r,id)=>r.game.field.findIndex(p=>p[3]===id)
   const initial=await tv.wait(r=>r.game.phase==='play')
   const i=index(initial,0),j=index(initial,1)
-  b.send({type:'run',id:0,x:0,y:1})
+  const begin=tv.frames.length
+  for(let n=1;n<=80;n++)b.send({type:'run',id:0,x:0,y:n/80})
   const moved=await tv.wait(r=>r.game.field[j][1]>initial.game.field[j][1]+20)
+  const times=tv.frames.slice(begin).map(raw=>JSON.parse(raw).now)
+  assert.equal(new Set(times).size,times.length,'one position per tick during a burst of input')
   assert.equal(moved.game.field[i][1],initial.game.field[i][1])
   b.close()
   await a.wait(r=>!r.players[1].online)
@@ -221,4 +224,39 @@ test('the golden goal decider finishes even from a stationary loose ball',()=>{
   assert.equal(g.blast,true)
   finish(rules,g,{auto:()=>false,now:g.time,limit:5000})
   assert.equal(g.score[0]+g.score[1],1)
+})
+
+test('human movement reverses and stops on the next simulation step',()=>{
+  const g=start(people.slice(0,1))
+  advance(g,90)
+  const p=g.owner
+  const steer=x=>rules.input(g,0,{type:'run',x,y:0},g.time)
+  steer(1)
+  advance(g,8)
+  const right=p.x
+  steer(-1)
+  advance(g,1)
+  assert.ok(p.x<right)
+  const stopped=p.x
+  steer(0)
+  advance(g,1)
+  assert.equal(p.x,stopped)
+})
+
+test('a held stick stays with its runner until a teammate receives the ball',()=>{
+  const g=start(people.slice(0,1))
+  advance(g,90)
+  const pad=g.pads[0],runner=pad.p,teammate=g.field[3]
+  g.owner=null
+  g.last=runner
+  g.kicker=pad
+  g.kicked=g.n
+  g.ball.x=teammate.x
+  g.ball.y=teammate.y
+  rules.input(g,0,{type:'run',x:1,y:0},g.time)
+  advance(g,1)
+  assert.equal(pad.p,runner)
+  assert.equal(g.owner,teammate)
+  advance(g,1)
+  assert.equal(pad.p,teammate)
 })

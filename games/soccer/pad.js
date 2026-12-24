@@ -7,7 +7,7 @@ export function pad(root,send){
   const team=find('.team'),hint=find('strong'),move=find('.move'),base=find('.base')
   const stick=find('i'),button=find('button'),help=find('.help')
   const keys=new Set(),dirs=['ArrowLeft','KeyA','ArrowRight','KeyD','ArrowUp','KeyW','ArrowDown','KeyS']
-  let origin,held,live,has,x=0,y=0
+  let last,origin,held,live,has,x=0,y=0
   function run(){
     if(live)send({type:'run',x,y})
   }
@@ -29,13 +29,26 @@ export function pad(root,send){
     if(!live||origin||e.button)return
     e.preventDefault()
     move.setPointerCapture(e.pointerId)
-    origin=e
+    origin={pointerId:e.pointerId,x:e.clientX,y:e.clientY}
     const b=move.getBoundingClientRect()
     base.style.left=e.clientX-b.left+'px'
     base.style.top=e.clientY-b.top+'px'
   }
   move.onpointermove=e=>{
-    if(origin?.pointerId===e.pointerId)steer((e.clientX-origin.clientX)/38,(e.clientY-origin.clientY)/38)
+    if(origin?.pointerId!==e.pointerId)return
+    const dx=e.clientX-origin.x,dy=e.clientY-origin.y
+    const distance=Math.hypot(dx,dy),radius=32
+    // Follow a long swipe so reversing direction takes one thumb-width,
+    // even after the finger travels far beyond the original stick.
+    if(distance>radius){
+      origin.x=e.clientX-dx*radius/distance
+      origin.y=e.clientY-dy*radius/distance
+      const b=move.getBoundingClientRect()
+      base.style.left=origin.x-b.left+'px'
+      base.style.top=origin.y-b.top+'px'
+    }
+    if(distance<3)steer(0,0)
+    else steer(dx/radius,dy/radius)
   }
   function reset(){
     origin=null
@@ -44,7 +57,7 @@ export function pad(root,send){
     steer(0,0)
     if(held!=null)boot(held,false)
   }
-  move.onlostpointercapture=e=>{
+  move.onpointerup=move.onpointercancel=move.onlostpointercapture=e=>{
     if(origin?.pointerId!==e.pointerId)return
     origin=null
     base.style.left=base.style.top=''
@@ -56,7 +69,7 @@ export function pad(root,send){
     button.setPointerCapture(e.pointerId)
     boot(e.pointerId,true)
   }
-  button.onlostpointercapture=e=>boot(e.pointerId,false)
+  button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>boot(e.pointerId,false)
   function key(e){
     if(!live||e.ctrlKey||e.altKey||e.metaKey||e.target.closest('input,select,details'))return
     const down=e.type==='keydown',k=e.code
@@ -80,11 +93,15 @@ export function pad(root,send){
     const side=options.teams&&player.id%2
     const own=g.owner>=0&&+(g.owner>=5)===side
     has=g.field[g.owner]?.[3]===player.id
+    const runner=g.field.find(p=>p[3]===player.id)
     const final=g.phase==='results'
+    const state=[g.phase,has,own,held!=null,side,Math.min(0,runner?.[4]??0),g.status].join('/')
+    if(last===state)return
+    last=state
     root.classList.toggle('final',final)
     team.textContent=final?'FULL TIME':side?'← SURF OWLS':'SUN FOXES →'
     team.style.color=side?'#74eaff':'#ffb746'
-    hint.textContent=final?'Foxes '+g.score.join(' – ')+' Owls':!live?g.status:has?'Your ball!':own?'Get open!':'Win the ball!'
+    hint.textContent=final?'Foxes '+g.score.join(' – ')+' Owls':!live?g.status:runner?.[4]===-2?'Getting up…':runner?.[4]===-1?'Sliding…':has?'Your ball!':own?'Get open!':'Win the ball!'
     button.disabled=!live
     button.textContent=!live?'Ready':has?held!=null?'Shoot!':'Pass':own?'Call':'Tackle'
     help.textContent=final?'Match star · '+g.best:has?'Tap to pass · Hold and release to shoot':

@@ -20,9 +20,22 @@ function crest(c,x,y,t,s){
       'kkwkwwwkwkk','.kwwkkkwwk.','..kbwkwbk..','...kwwwk...','....kkk....']
   pixels(c,rows,{k:ink,t:kits[t],b:shade[t],w:white,g:gold},x-5.5*s,y-5.5*s,s)
 }
+// Reuse each bounded animation pose. Repainting every pixel through the
+// native canvas bridge for ten runners is expensive on older Apple TVs.
+const sprites=new Map()
 function player(c,i,x,y,face,pose,now){
-  const t=+(i>=5),keeper=i%5===4,run=pose===1
-  const stride=run?Math.round(Math.sin(now/74+i)*2):0
+  const stride=pose===1?Math.round(Math.sin(now/74+i)*2):0
+  const key=[i,face,Math.min(pose,0),stride].join('/')
+  if(!sprites.has(key)){
+    const tile=document.createElement('canvas')
+    tile.width=tile.height=128
+    drawPlayer(tile.getContext('2d'),i,64,64,face,pose,stride)
+    sprites.set(key,tile)
+  }
+  c.drawImage(sprites.get(key),x-64,y-64,128,128)
+}
+function drawPlayer(c,i,x,y,face,pose,stride){
+  const t=+(i>=5),keeper=i%5===4
   const skin=['#ffbf80','#b66845','#ffd6a0','#db8252','#ffd3a3'][i%5]
   const colors={k:ink,h:['#58304a','#301d3d','#ffc536','#69313a','#421d32'][i%5],
     s:skin,t:keeper?'#f7ff60':kits[t],b:keeper?'#6e42a9':shade[t],w:white}
